@@ -89,6 +89,17 @@ MODERACION = [
     "El anti-raid (!config anti-raid si) avisa si entra mucha gente nueva en 10 minutos. Con "
     "anti-raid-silencio, además pongo en solo lectura los chats públicos más activos donde soy "
     "anfitrión o coanfitrión, y los vuelvo a abrir solo al terminar, aunque me reinicien.",
+    sub("Las imágenes") +
+    "anti-raid-imagenes detecta ráfagas de varias cuentas; no decide si las imágenes son dañinas. "
+    "Con anti-raid-imagenes-clasificar, un modelo local busca posibles imágenes explícitas o gore y "
+    "avisa en !modlog. Las analiza temporalmente en memoria; no las guardo ni las envío a un servicio "
+    "de IA. anti-raid-imagenes-accion empieza en avisar; borrar, advertir, strike, expulsar y banear "
+    "son opciones configurables. Por defecto, la alarma de ráfaga salta con 6 imágenes de 2 cuentas "
+    "en 30 segundos; cuenta volumen, no contenido. Un ban exige dos imágenes distintas del mismo "
+    "autor con al menos 99,9% en una ventana de 15 minutos; esa ventana no retrasa la alarma ni el "
+    "borrado de una imagen detectada. El modelo puede equivocarse, así que conviene revisar los avisos "
+    "antes de activar castigos. Las ráfagas también pueden borrar hasta 50 imágenes o pausar el chat, "
+    "pero ambas acciones vienen apagadas.",
 ]
 LO_QUE_HAGO_SOLO = [
     sub("Bienvenidas") +

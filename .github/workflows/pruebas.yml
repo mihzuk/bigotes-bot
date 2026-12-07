@@ -55,7 +55,7 @@ jobs:
       matrix:
         #la versión mínima, la más nueva, y windows porque es donde lo uso yo
         os: [ubuntu-latest]
-        python: ["3.11", "3.13"]
+        python: ["3.11", "3.13", "3.14"]
         include:
           - os: windows-latest
             python: "3.13"

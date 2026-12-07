@@ -7,6 +7,9 @@
 zarpa==0.15.0
 #para dibujar las tarjetas de !perfil y !top
 Pillow==13.0.0
+#clasificación local de imágenes explícitas o violentas
+numpy==2.4.2
+onnxruntime==1.32.0
 #zonas horarias (BOT_ZONA_HORARIA): Windows y algunos servidores no las traen
 tzdata==2026.6
 #para buscar vídeos de YouTube en la sala de proyección (solo busca: no descarga nada)

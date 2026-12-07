@@ -246,6 +246,65 @@ class Mensajes(Moderacion):
         #los logros se miran al final, cuando ya se ha respondido al mensaje
         await self.anunciar_logros(event, event.message.chatId, event.message.author)
 
+    def _lanzar_tarea_imagen(self, corrutina) -> None:
+        """Ejecuta revisión/clasificación de imágenes en segundo plano sin bloquear el websocket."""
+        if len(self.tareas_imagenes) >= c.MAX_TAREAS_IMAGENES:
+            corrutina.close()
+            ahora = time.monotonic()
+            if ahora - self.ultimo_aviso_cola_imagenes[0] >= c.ESPERA_LIMITE_IMAGENES:
+                log.warning("Cola de imágenes llena (%s tareas); omito revisión de una imagen",
+                            len(self.tareas_imagenes))
+                self.ultimo_aviso_cola_imagenes[0] = ahora
+            return
+
+        async def ejecutar():
+            try:
+                await corrutina
+            except Exception:
+                log.exception("Fallo inesperado procesando una imagen para moderación")
+
+        tarea = asyncio.create_task(ejecutar())
+        self.tareas_imagenes.add(tarea)
+        tarea.add_done_callback(self.tareas_imagenes.discard)
+
+    async def esperar_tareas_imagenes(self) -> None:
+        """Espera a que terminen las tareas de moderación de imágenes en marcha (para las pruebas)."""
+        while self.tareas_imagenes:
+            await asyncio.gather(*list(self.tareas_imagenes))
+
+    async def al_recibir_imagen(self, event):
+        """Vigila ráfagas y, si se configura, clasifica imágenes en segundo plano sin conservar su contenido."""
+        if self.debe_ignorar(event):
+            return
+        ajustes = self.ajustes.de(event.comId)
+        vigilar_rafagas = ajustes.si("anti-raid-imagenes")
+        clasificar = ajustes.si("anti-raid-imagenes-clasificar")
+        if not vigilar_rafagas and not clasificar:
+            return
+        autor = event.message.author
+        if c.es_staff(autor, self.config):
+            return
+        if not autor.userId:
+            log.warning("Anti-raid de imágenes: llegó un mensaje sin ID de autor en %s", event.message.chatId)
+            return
+        com_id = str(event.comId)
+        if autor.role is not None:
+            if len(self.no_staff_imagenes) >= 2000:
+                self.no_staff_imagenes.clear()
+            self.no_staff_imagenes[(com_id, autor.userId)] = time.monotonic()
+        if vigilar_rafagas:
+            limite = int(ajustes.numero("anti-raid-imagenes-limite"))
+            segundos = int(ajustes.numero("anti-raid-imagenes-segundos"))
+            autores_minimos = int(ajustes.numero("anti-raid-imagenes-autores"))
+            rafaga = self.vigilancia_raid_imagenes.contar(
+                com_id, event.message.chatId, autor.userId, event.message.messageId,
+                limite, segundos, autores_minimos)
+            if rafaga is not None:
+                self._lanzar_tarea_imagen(
+                    self.revisar_raid_imagenes(event, *rafaga, limite, segundos, autores_minimos))
+        if clasificar:
+            self._lanzar_tarea_imagen(self.revisar_contenido_imagen(event, autor))
+
     async def procesar_mensaje(self, event):
         """Atiende un mensaje, por este orden (tests/amino/test_precedencia.py lo comprueba):
 

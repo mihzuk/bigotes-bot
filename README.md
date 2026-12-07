@@ -313,14 +313,28 @@ Es **automática**: Bigotes vigila a todas horas y avisa al staff. Lo manual (re
 
 | Comando | Qué hace |
 |---|---|
-| `!modlog aquí` | (staff) Los avisos del automod y del anti-raid llegan a ese chat. `!modlog no` lo quita |
-| `!historial @alguien` | (staff) Los avisos del automod que tiene apuntados |
+| `!modlog aquí` | (staff) Los avisos del automod, anti-raid y clasificación de imágenes llegan a ese chat. `!modlog no` lo quita |
+| `!historial @alguien` | (staff) Los avisos de texto e imágenes y las acciones automáticas que Bigotes tiene apuntados |
 | `!filtro` | (staff) `!filtro añadir palabra` o `!filtro quitar palabra`: las palabras prohibidas. Las detecta aunque las escriban con tildes, números (`h0l4`) o letras repetidas |
 | `!enlaces` | (staff) `!enlaces permitir youtube.com`: los sitios a los que se puede enlazar. AltAmino, Amino y los de Minecraft se permiten siempre |
 
 Si el staff invita a Bigotes a ser **curador o líder**, acepta solo la invitación en unos minutos. Nunca acepta ser agente ni dueño de la comunidad (`!config aceptar-ascensos no` lo apaga).
 
 El **automod** se enciende con `!config automod si` y cada filtro va por separado: `automod-palabras`, `automod-enlaces`, `automod-flood` (muchos mensajes seguidos o el mismo repetido), `automod-menciones` y `automod-mayusculas`. Con `automod-recordar`, además le recuerda la norma a quien escribió. Nunca mira al staff, y de lo mismo avisa como mucho una vez cada 5 minutos por persona. Si Bigotes es **curador o líder**, puede actuar solo: `automod-borrar` borra al momento los mensajes con palabras prohibidas, enlaces no permitidos, menciones masivas o flood (las mayúsculas solo avisan), y `automod-expulsar` saca del chat a las cuentas nuevas (menos de 3 días en la comunidad) que hacen flood o mandan enlaces no permitidos, que suelen ser bots de spam. El **anti-raid** (`!config anti-raid si`) avisa si entra mucha gente nueva en 10 minutos (`anti-raid-limite`, 8 por defecto). Con `anti-raid-silencio`, además pone en solo lectura los chats públicos más activos donde Bigotes es anfitrión o coanfitrión (AltAmino no deja hacerlo solo por ser curador) durante `anti-raid-minutos` (10 por defecto) y los abre solo al terminar, aunque el bot se reinicie.
+
+Para imágenes, `anti-raid-imagenes` detecta ráfagas de varias cuentas; por sí sola no determina si son dañinas. Por defecto, avisa al contar 6 imágenes de 2 cuentas en 30 segundos (los tres valores se pueden cambiar). `anti-raid-imagenes-clasificar` activa un clasificador local de NSFW/NSFL, [OwenElliott image-safety-classifier-l](https://huggingface.co/OwenElliott/image-safety-classifier-l), ejecutado con ONNX Runtime: analiza la imagen temporalmente en memoria, sin guardarla ni enviarla a un servicio de IA, y avisa en `!modlog`. La opción está disponible para cada comunidad y viene apagada hasta que su staff la active con `!config anti-raid-imagenes-clasificar si`. El modelo de 106 MiB se descarga al primer uso. `anti-raid-imagenes-accion` empieza en `avisar`; sus opciones de borrar, advertir, strike, expulsar y banear son optativas y usan umbrales de confianza altos. El ban exige dos imágenes distintas del mismo autor, ambas con al menos 99,9 % de confianza, dentro de 15 minutos. Esa ventana confirma el ban por autor; no retrasa el borrado de una imagen clasificada ni la alarma de ráfaga. El filtro no es fiable al 100%: puede omitir imágenes o marcar imágenes seguras. Empieza en avisar y revisa el modlog antes de sancionar. Las opciones de borrar imágenes de una ráfaga o pausar su chat también vienen apagadas; el menú `!config moderacion` explica sus límites y permisos.
+
+### Evaluar el clasificador de imágenes con un dataset etiquetado
+
+Antes de activar sanciones automáticas, prepara un conjunto de evaluación independiente (holdout) en carpetas `SFW`, `NSFW` y, si está disponible, `NSFL`. Se aceptan alias comunes como `safe`, `porn`, `sexy`, `hentai`, `gore` y `violence`. Conserva la licencia y procedencia del conjunto junto a los datos; que un dataset sea público no concede automáticamente derechos sobre las imágenes. No uses conjuntos cuyo origen o licencia de imágenes no puedas verificar.
+
+Con dependencias del proyecto instaladas, ejecuta:
+
+```powershell
+python tools/evaluar_filtro_imagenes.py RUTA\al\holdout --json informe.json
+```
+
+El evaluador usa la revisión exacta del modelo y el mismo preprocesamiento del bot, omite archivos mayores al límite de producción (3 MiB) y genera matriz de confusión, precision, recall y F1 para cada clase en varios umbrales. No copia ni conserva imágenes ni cambia la configuración del bot. Compara el resultado en un conjunto de prueba separado del usado para entrenar o ajustar; no uses solo imágenes NSFW, porque sin ejemplos SFW no se puede estimar cuántas imágenes seguras recibirían una sanción. El informe ayuda a decidir, pero no certifica por sí solo que una acción punitiva sea segura.
 
 Los reinicios normales no avisan. Los mensajes borrados solo se guardan en memoria, nunca en disco. Cada día se hace una copia de seguridad de la base de datos en `datos/copias/` y se guardan las 7 últimas.
 

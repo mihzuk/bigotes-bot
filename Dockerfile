@@ -1,6 +1,7 @@
 #Bigotes en un contenedor: para montarlo en un VPS o en casa con un solo comando
 #(docker compose up -d). Lee la cuenta del .env y guarda la base de datos en /app/datos.
-FROM python:3.15-slim
+#ONNX Runtime aún no publica wheels oficiales para Python 3.15
+FROM python:3.14-slim
 
 WORKDIR /app
 

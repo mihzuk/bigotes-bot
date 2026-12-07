@@ -8,6 +8,7 @@ Los valores se ponen al arrancar, en Bigotes.__init__ (bigotes.py).
 
 from __future__ import annotations
 
+import asyncio
 from collections import deque
 from collections.abc import Callable
 from typing import TYPE_CHECKING
@@ -24,7 +25,8 @@ if TYPE_CHECKING:
     from bot.funciones.mesa.partidas.blackjack import GestorBlackjack
     from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
     from bot.funciones.moderacion.borrados import RegistroBorrados
-    from bot.funciones.moderacion.moderacion import Avisados, Flood, Raid
+    from bot.funciones.moderacion.imagenes import ClasificadorImagenes
+    from bot.funciones.moderacion.moderacion import Avisados, Flood, Raid, RaidImagenes
     from bot.funciones.roleplay.matrimonio import GestorPropuestas
     from bot.funciones.salas.proyeccion import GestorSalas
     from bot.funciones.utilidades.ia import IA
@@ -82,6 +84,11 @@ class Estado:
     avisos_automod: Avisados
     expulsiones: Avisados
     vigilancia_raid: Raid
+    vigilancia_raid_imagenes: RaidImagenes
+    clasificador_imagenes: ClasificadorImagenes
+    tareas_imagenes: set[asyncio.Task]
+    no_staff_imagenes: dict[tuple[str, str], float]
+    ultimo_aviso_cola_imagenes: list[float]
 
     #comunidades donde trabaja el bot (las de los mensajes que llegan)
     comunidades: set[str]

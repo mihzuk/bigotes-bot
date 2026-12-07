@@ -118,6 +118,13 @@ CORTAS = {
     "anti-raid-silencio": "chats en solo lectura",
     "anti-raid-minutos": "minutos de solo lectura",
     "anti-raid-limite": "nuevos que son demasiados",
+    "anti-raid-imagenes": "vigila ráfagas de imágenes",
+    "anti-raid-imagenes-limite": "imágenes por ráfaga",
+    "anti-raid-imagenes-segundos": "segundos de la ráfaga",
+    "anti-raid-imagenes-autores": "autores de la ráfaga",
+    "anti-raid-imagenes-borrar": "borra hasta 50 recientes",
+    "anti-raid-imagenes-clasificar": "detecta NSFW o gore",
+    "anti-raid-imagenes-accion": "acciones NSFW por umbral",
     "botlog": "registro de borrados",
     "botlog-horas": "horas que guardo",
     "ia": "charla con IA",
@@ -202,6 +209,26 @@ AJUSTES: dict[str, Ajuste] = {
                                  "si-no", "no"),
     "anti-raid-minutos": Ajuste("anti-raid: cuántos minutos dura la solo lectura", "numero", "10"),
     "anti-raid-limite": Ajuste("anti-raid: cuántas personas nuevas en 10 minutos son demasiadas", "numero", "8"),
+    "anti-raid-imagenes": Ajuste("vigilar ráfagas de imágenes de varias cuentas en un chat",
+                                 "si-no", "no"),
+    "anti-raid-imagenes-limite": Ajuste("anti-raid de imágenes: cantidad que activa la alarma", "numero", "6"),
+    "anti-raid-imagenes-segundos": Ajuste("anti-raid de imágenes: ventana para contar la ráfaga", "numero", "30"),
+    "anti-raid-imagenes-autores": Ajuste("anti-raid de imágenes: mínimo de cuentas distintas", "numero", "2"),
+    "anti-raid-imagenes-borrar": Ajuste("en una ráfaga confirmada, borrar hasta 50 imágenes recientes del "
+                                      "chat (Bigotes necesita permiso de curador o líder; puede borrar "
+                                      "imágenes legítimas de un evento)", "si-no", "no"),
+    "anti-raid-imagenes-clasificar": Ajuste("analizar en memoria las imágenes con un modelo local y avisar al "
+                                           "staff si parecen explícitas o gore; las acciones se eligen con "
+                                           "anti-raid-imagenes-accion. El filtro no es fiable al 100% y puede "
+                                           "omitir imágenes o marcar imágenes seguras", "si-no", "no"),
+    "anti-raid-imagenes-accion": Ajuste("requiere anti-raid-imagenes-clasificar. Elige: avisar; borrar desde "
+                                       "80% (curador/líder); advertir desde 90%, strike de 1 h desde 97%, "
+                                       "expulsar del chat desde 99,5% o banear desde 99,9% en dos imágenes "
+                                       "distintas dentro de 15 min (líder para advertir/strike/banear; también "
+                                       "borra la imagen ≥80%). El filtro no es fiable al 100%: puede omitir "
+                                       "imágenes o marcar imágenes seguras.",
+                                       "opcion", "avisar",
+                                       opciones=("avisar", "borrar", "advertir", "strike", "expulsar", "banear")),
     "botlog": Ajuste("guardar unas horas lo que se escribe en los chats de grupo y públicos y avisar en el chat "
                      "de !botlog de los mensajes borrados (al apagarlo, se borra todo lo guardado)", "si-no", "no"),
     "botlog-horas": Ajuste("botlog: cuántas horas se guarda todo (de 1 a 24)", "numero", "24"),

@@ -1,7 +1,8 @@
 """Moderación automática: el chat del staff (!modlog), avisos del automod y del anti-raid,
-historial y las listas de palabras y enlaces."""
+clasificación de imágenes, historial y las listas de palabras y enlaces."""
 
 from bot.dibujo.estilo import VIÑETA, bloque, cierre, encabezado, lista, seccion
+from bot.funciones.moderacion.imagenes import ResultadoImagen
 from bot.textos.base import P
 
 #el chat del staff
@@ -100,17 +101,53 @@ def aviso_raid(cuantos: int, minutos: int, silenciados: int = 0, minutos_silenci
     )
 
 
+def aviso_raid_imagenes(cuantos: int, autores: int, autores_ids: list[str], segundos: int, chat: str,
+                        borrados: int, silenciado: bool, minutos_silencio: int) -> str:
+    cuentas = ", ".join(autores_ids[:10])
+    if len(autores_ids) > 10:
+        cuentas += f" y {len(autores_ids) - 10} más"
+    return bloque(
+        "[B]◆ ᴀɴᴛɪ-ʀᴀɪᴅ ᴅᴇ ɪᴍᴀ́ɢᴇɴᴇꜱ",
+        f"{VIÑETA} Ráfaga: {cuantos} imágenes de {autores} cuentas en {segundos} segundos.",
+        f"{VIÑETA} Chat: «{chat}»",
+        f"{VIÑETA} UID: {cuentas}",
+        *([f"{VIÑETA} Borré {borrados} imágenes."] if borrados else []),
+        *([f"{VIÑETA} Puse el chat en solo lectura {minutos_silencio} minutos."]
+          if silenciado else []),
+        "[I]Revisa el chat y el registro de moderación.",
+    )
+
+
+def aviso_imagen_clasificada(nombre: str, chat: str, mensaje_id: str | None,
+                             resultado: ResultadoImagen, accion: str = "solo aviso") -> str:
+    return bloque(
+        "[B]◆ ᴀᴠɪꜱᴏ ᴅᴇ ɪᴍᴀ́ɢᴇɴ",
+        f"{VIÑETA} Quién: {nombre}",
+        f"{VIÑETA} Chat: «{chat}»",
+        f"{VIÑETA} Posible contenido: {resultado.etiqueta} ({resultado.confianza:.0%})",
+        *([f"{VIÑETA} Mensaje: {mensaje_id}"] if mensaje_id else []),
+        f"{VIÑETA} Acción automática: {accion}.",
+        "[I]Este aviso no es fiable al 100%: el filtro puede omitir imágenes o marcar imágenes seguras. "
+        "Revisa antes de sancionar.",
+    )
+
+
 #en el chat que se pone en solo lectura por un raid, y al abrirlo otra vez
 SILENCIO_RAID = bloque(
     "[CB]୨ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ୧",
     "[C]Está entrando mucha gente nueva de golpe: cierro el chat",
     "[C]unos minutos por seguridad. ¡Ahora vuelvo! ᓚᘏᗢ",
 )
+SILENCIO_RAID_IMAGENES = bloque(
+    "[CB]୨ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ୧",
+    "[C]Hay una ráfaga de imágenes; pauso el chat unos minutos",
+    "[C]mientras el staff lo revisa. ¡Ahora vuelvo! ᓚᘏᗢ",
+)
 FIN_SILENCIO = "[C]◆ ¡Chat abierto otra vez! Gracias por la paciencia. ᓚᘏᗢ"
 
 
 #historial
-NOMBRES_TIPO = {"automod": "Avisos del automod", "raid": "Anti-raid"}
+NOMBRES_TIPO = {"automod": "Avisos del automod", "raid": "Anti-raid", "imagen": "Clasificaciones de imágenes"}
 HISTORIAL_FORMATO = f"Así: {P}historial @alguien (o su nick)."
 HISTORIAL_VACIO = "{nombre} no tiene nada apuntado. ¡Expediente limpio! ᓚᘏᗢ"
 

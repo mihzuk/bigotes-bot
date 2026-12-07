@@ -42,6 +42,9 @@ PAUSA_LIKES = 2.0
 INTERVALO_BLOG = 3600
 #cada cuántos segundos revisa !botlog los historiales en busca de mensajes borrados
 INTERVALO_BOTLOG = 300
+#anti-raid de imágenes: máximo de tareas simultáneas de clasificación/ráfaga en segundo plano
+MAX_TAREAS_IMAGENES = 32
+ESPERA_LIMITE_IMAGENES = 300
 #anti-raid: pausa entre cerrar un chat y el siguiente
 PAUSA_SILENCIO = 0.5
 #pausa entre los trozos de un mensaje largo

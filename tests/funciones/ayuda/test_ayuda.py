@@ -69,6 +69,12 @@ class TestComandos(unittest.TestCase):
         #un comando sin detalles enseña solo su línea
         self.assertEqual(responder("!ayuda dado"), "[C]◆ !𝗱𝗮𝗱𝗼 ── tiro un dado con la patita")
 
+    def test_ayuda_de_moderacion_explica_la_guardia_y_los_limites_del_clasificador(self):
+        ayuda = responder("!ayuda modlog", es_staff=True)
+        for detalle in ("NSFW/NSFL", "dos imágenes distintas", "99,9%", "avisar", "strike", "banear",
+                        "chat privado del staff", "fiable al 100%", "omitir imágenes"):
+            self.assertIn(detalle, ayuda)
+
     def test_la_ayuda_del_staff_solo_para_el_staff(self):
         self.assertEqual(responder("!ayuda sortear"), textos.AYUDA)
         self.assertIn("termina el sorteo ya", responder("!ayuda sortear", es_staff=True))

@@ -501,7 +501,8 @@ def _config(ctx: Contexto) -> str:
         return textos.CONFIG_NO_EXISTE.format(clave=clave)
     si_no = AJUSTES[clave].tipo == "si-no"
     if len(ctx.args) == 1:
-        return textos.config_uno(clave, ctx.ajustes.valor(clave), AJUSTES[clave].descripcion, si_no)
+        return textos.config_uno(clave, ctx.ajustes.valor(clave), AJUSTES[clave].descripcion, si_no,
+                                 AJUSTES[clave].opciones)
     antes = ctx.ajustes.valor(clave)
     nuevo: str | None
     if ctx.args[1].lower() == "quitar":

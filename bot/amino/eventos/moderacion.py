@@ -1,11 +1,12 @@
 """El automod, el anti-raid y el registro de mensajes borrados (!botlog)."""
 
 import asyncio
+import hashlib
 import logging
 import time
 
 from bot import textos
-from bot.amino import api
+from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.envio import Envio
 from bot.funciones.moderacion import botlog
@@ -13,6 +14,11 @@ from bot.funciones.moderacion import moderacion as moderacion_mod
 from bot.nucleo import tiempo
 
 log = logging.getLogger("bot")
+
+
+def _sin_permiso_moderacion(error: Exception) -> bool:
+    texto = f"{type(error).__name__} {error}".lower()
+    return any(p in texto for p in ("actionnotallowed", "forbidden", "permission", "no access", "403"))
 
 
 class Moderacion(Envio):
@@ -156,6 +162,217 @@ class Moderacion(Envio):
             await asyncio.sleep(c.PAUSA_SILENCIO)
         log.warning("Anti-raid: %s chats en solo lectura %s minutos", hechos, minutos)
         return hechos
+
+    async def silenciar_chat_por_imagenes(self, sub_client, com_id, chat_id: str, minutos: int) -> bool:
+        """Pone en solo lectura el chat afectado, si es público y Bigotes puede cerrarlo."""
+        if chat_id == moderacion_mod.chat_modlog(self.db, com_id):
+            return False
+        try:
+            chat = await api.datos_chat(sub_client, com_id, chat_id)
+        except Exception as error:
+            log.warning("Anti-raid de imágenes: no pude consultar el chat %s: %s", chat_id, error)
+            return False
+        if chat.get("type") != api.CHAT_PUBLICO or not moderacion_mod.puede_cerrar(chat, self.client.userId):
+            return False
+        if (chat.get("extensions") or {}).get("viewOnly"):
+            return False
+        try:
+            await api.solo_lectura(sub_client, com_id, chat_id, True)
+        except Exception as error:
+            log.warning("Anti-raid de imágenes: no pude poner en solo lectura %s: %s", chat_id, error)
+            return False
+        moderacion_mod.silenciar(self.db, com_id, chat_id, time.time() + minutos * 60)
+        try:
+            await self.enviar(sub_client, chat_id, textos.SILENCIO_RAID_IMAGENES)
+        except Exception as error:
+            log.warning("Anti-raid de imágenes: no pude avisar en %s: %s", chat_id, error)
+        return True
+
+    async def revisar_contenido_imagen(self, event, autor) -> None:
+        """Clasifica una imagen, aplica solo la acción optativa y muy conservadora configurada."""
+        contenido = await fotos.descargar_imagen_moderacion(event.message.mediaValue)
+        if contenido is None:
+            return
+        resultado = await self.clasificador_imagenes.clasificar(contenido)
+        if resultado is None:
+            return
+        com_id = str(event.comId)
+        chat_id = event.message.chatId
+        ajustes = self.ajustes.de(com_id)
+        accion = ajustes.valor("anti-raid-imagenes-accion")
+        umbrales = {"borrar": 0.8, "advertir": 0.9, "strike": 0.97,
+                    "expulsar": 0.995, "banear": 0.999}
+        umbral = umbrales.get(accion, 1.0)
+
+        #si el evento no traía rol, comprueba si es staff antes de apuntar o avisar;
+        #para cualquier castigo automático reconfirma siempre el perfil actual
+        perfil = None
+        if autor.role is None or accion != "avisar":
+            perfil = await self.consultar_perfil(event.sub_client, autor.userId)
+            if perfil is not None:
+                if c.es_staff(perfil, self.config):
+                    return
+                if len(self.no_staff_imagenes) >= 2000:
+                    self.no_staff_imagenes.clear()
+                self.no_staff_imagenes[(com_id, autor.userId)] = time.monotonic()
+
+        motivo = f"{resultado.etiqueta} ({resultado.confianza:.0%}); mensaje {event.message.messageId or 'sin ID'}"
+        accion_realizada = "solo aviso"
+        confirmaciones = 0
+        if accion == "banear":
+            confirmaciones = self.vigilancia_raid_imagenes.confirmar_imagen_nsfw(
+                com_id, autor.userId, event.message.messageId, resultado.confianza,
+                hashlib.sha256(contenido).hexdigest(), umbral)
+        listo = resultado.confianza >= umbral and (accion != "banear" or confirmaciones >= 2)
+
+        if accion != "avisar":
+            if not event.message.messageId:
+                log.warning("No apliqué acción automática a %s: el mensaje no traía ID", autor.userId)
+                accion_realizada = "sin acción automática; el mensaje no traía ID"
+            elif perfil is None:
+                log.warning("No apliqué acción automática a %s: rol desconocido", autor.userId)
+                accion_realizada = "sin acción automática; no pude verificar el rol del autor"
+            else:
+                borrado_ok = False
+                try:
+                    await api.borrar_mensaje(event.sub_client, com_id, chat_id, event.message.messageId,
+                                             "Imagen clasificada como " + resultado.etiqueta)
+                    borrado_ok = True
+                except Exception as error:
+                    log.warning("No pude borrar la imagen de %s: %s", autor.userId, error)
+
+                if accion == "borrar":
+                    accion_realizada = (
+                        "mensaje borrado" if borrado_ok
+                        else "no pude borrar el mensaje (¿sigo siendo curador?)"
+                    )
+                elif not listo:
+                    prefijo = "mensaje borrado; " if borrado_ok else "no pude borrar el mensaje; "
+                    if accion == "banear":
+                        accion_realizada = (
+                            f"{prefijo}sin castigo automático; evidencia de ban {confirmaciones}/2 "
+                            "imágenes distintas con confianza ≥99,9% en 15 min"
+                        )
+                    else:
+                        accion_realizada = (
+                            f"{prefijo}solo aviso adicional (por debajo del umbral de {accion})"
+                        )
+                else:
+                    motivo_accion = f"Bigotes: imagen {resultado.etiqueta} ({resultado.confianza:.0%})"
+                    prefijo = "mensaje borrado; " if borrado_ok else "no pude borrar el mensaje; "
+                    if accion == "banear":
+                        try:
+                            await event.sub_client.ban_user(autor.userId)
+                            accion_realizada = f"{prefijo}cuenta baneada de la comunidad"
+                        except Exception as error:
+                            log.warning("No pude banear a %s en %s: %s", autor.userId, com_id, error)
+                            accion_realizada = f"{prefijo}no se pudo completar el ban; requiere revisión del staff"
+                    elif accion == "expulsar":
+                        try:
+                            await event.sub_client.kick(autor.userId, chat_id, True)
+                            accion_realizada = f"{prefijo}expulsado del chat"
+                        except Exception as error:
+                            log.warning("No pude expulsar a %s de %s: %s", autor.userId, chat_id, error)
+                            accion_realizada = f"{prefijo}no se pudo completar la expulsión; requiere revisión del staff"
+                    elif accion == "strike":
+                        try:
+                            await event.sub_client.strike(autor.userId, time=1, title="Imagen explícita",
+                                                          reason=motivo_accion)
+                            accion_realizada = f"{prefijo}strike comunitario de 1 hora"
+                        except Exception as error:
+                            log.warning("No pude aplicar strike a %s en %s: %s", autor.userId, com_id, error)
+                            accion_realizada = f"{prefijo}no se pudo completar el strike; requiere revisión del staff"
+                    elif accion == "advertir":
+                        try:
+                            await event.sub_client.warn(autor.userId, reason=motivo_accion)
+                            accion_realizada = f"{prefijo}advertencia comunitaria"
+                        except Exception as error:
+                            log.warning("No pude advertir a %s en %s: %s", autor.userId, com_id, error)
+                            accion_realizada = f"{prefijo}no se pudo completar la advertencia; requiere revisión del staff"
+        moderacion_mod.apuntar(self.db, com_id, autor.userId, autor.nickname, moderacion_mod.IMAGEN,
+                               f"{motivo}; acción: {accion_realizada}", chat_id=chat_id)
+        modlog = moderacion_mod.chat_modlog(self.db, com_id)
+        if not modlog:
+            log.warning("Clasificación de imágenes en %s: configura !modlog aquí para avisar al staff", com_id)
+            return
+        chat = await self.titulo_de_chat(event.sub_client, chat_id)
+        try:
+            await self.enviar(
+                event.sub_client, modlog,
+                textos.aviso_imagen_clasificada(
+                    textos.nombre(autor.nickname), chat, event.message.messageId, resultado, accion_realizada))
+        except Exception as error:
+            log.warning("No pude avisar al staff de una imagen clasificada en %s: %s", chat_id, error)
+
+    async def revisar_raid_imagenes(self, event, cuantos: int, autores: int, message_ids: list[str],
+                                    autores_ids: list[str], limite: int, segundos: int,
+                                    autores_minimos: int) -> None:
+        """Alerta de una ráfaga de imágenes; borrar y pausar son optativos y configurables."""
+        com_id = str(event.comId)
+        chat_id = event.message.chatId
+        ahora = time.monotonic()
+        staff_detectado: set[str] = set()
+        for uid in autores_ids:
+            visto = self.no_staff_imagenes.get((com_id, uid))
+            if visto is not None and ahora - visto < moderacion_mod.ESPERA_AVISO:
+                continue
+            perfil = await self.consultar_perfil(event.sub_client, uid)
+            if perfil is not None:
+                if c.es_staff(perfil, self.config):
+                    staff_detectado.add(uid)
+                else:
+                    if len(self.no_staff_imagenes) >= 2000:
+                        self.no_staff_imagenes.clear()
+                    self.no_staff_imagenes[(com_id, uid)] = ahora
+        if staff_detectado:
+            revisada = self.vigilancia_raid_imagenes.quitar_autores(
+                com_id, chat_id, staff_detectado, limite, segundos, autores_minimos)
+            if revisada is None:
+                return
+            cuantos, autores, message_ids, autores_ids = revisada
+        ajustes = self.ajustes.de(com_id)
+        uids = ", ".join(autores_ids[:10])
+        if len(autores_ids) > 10:
+            uids += f" y {len(autores_ids) - 10} más"
+        motivo = f"{cuantos} imágenes de {autores} cuentas en {segundos} s (UID: {uids})"
+        moderacion_mod.apuntar(self.db, com_id, "-", None, moderacion_mod.RAID, motivo, chat_id=chat_id)
+        silenciado = False
+        minutos = int(ajustes.numero("anti-raid-minutos")) or 10
+        if ajustes.si("anti-raid-silencio"):
+            silenciado = await self.silenciar_chat_por_imagenes(
+                event.sub_client, com_id, chat_id, minutos)
+        borrados = 0
+        if ajustes.si("anti-raid-imagenes-borrar"):
+            for message_id in message_ids[-moderacion_mod.RAID_IMAGENES_MAX_BORRADO:]:
+                try:
+                    await api.borrar_mensaje(
+                        event.sub_client, com_id, chat_id, message_id,
+                        "Ráfaga de imágenes: revisión automática de Bigotes")
+                    borrados += 1
+                except Exception as error:
+                    log.warning("Anti-raid de imágenes: no pude borrar %s en %s: %s",
+                                message_id, chat_id, error)
+                    if _sin_permiso_moderacion(error):
+                        break
+        log.warning("Anti-raid de imágenes en %s: %s; pausa=%s; borrados=%s",
+                    chat_id, motivo, silenciado, borrados)
+        modlog = moderacion_mod.chat_modlog(self.db, com_id)
+        if not modlog:
+            log.warning("Anti-raid de imágenes en %s: configura !modlog aquí para avisar al staff", com_id)
+            return
+        try:
+            chat = await api.datos_chat(event.sub_client, com_id, chat_id)
+            titulo = chat.get("title") or "un chat"
+        except Exception as error:
+            log.warning("Anti-raid de imágenes: no pude obtener el nombre del chat %s: %s", chat_id, error)
+            titulo = "un chat"
+        try:
+            await self.enviar(
+                event.sub_client, modlog,
+                textos.aviso_raid_imagenes(cuantos, autores, autores_ids, segundos, titulo,
+                                           borrados, silenciado, minutos if silenciado else 0))
+        except Exception as error:
+            log.warning("No pude avisar al staff del anti-raid de imágenes: %s", error)
 
     async def abrir_chats_silenciados(self) -> None:
         """Quita la solo lectura de los chats cerrados por un raid cuando pasa su tiempo."""

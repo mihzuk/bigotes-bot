@@ -18,6 +18,7 @@ from bot import textos
 from bot.dibujo.estilo import mencion
 from bot.dibujo.estilo import vestir as v
 from bot.funciones.comunidad import equipo, normas, ranking
+from bot.funciones.moderacion.imagenes import ResultadoImagen
 from bot.funciones.voz import comandos as voz_comandos
 from bot.nucleo.ajustes import Ajustes
 from bot.nucleo.config import Config
@@ -39,6 +40,12 @@ class RespuestaJson:
 async def sin_fotos(enlaces):
     """En las pruebas no se descarga nada de internet: todas las fotos faltan."""
     return [None] * len(enlaces)
+
+
+async def esperar_imagenes(client) -> None:
+    """Espera a que terminen las tareas en segundo plano de moderación de imágenes."""
+    manejador = client.handlers["on_image_message"][0]
+    await manejador.__self__.esperar_tareas_imagenes()
 
 #primera línea del informe de !estado
 INFORME = textos.ESTADO.split("\n")[0]
@@ -120,15 +127,18 @@ _IDS = itertools.count(1)
 
 
 def evento(texto="", tipo=0, autor="uid-usuario", nick="Steve", comId=123, chat="chat-1",
-           rol=None, menciones=(), nivel=None, message_id=None, reply=None):
+           rol=None, menciones=(), nivel=None, message_id=None, reply=None, media_type=0,
+           media_value=None):
     message_id = message_id or f"msg-auto-{next(_IDS)}"
     autor_datos = {"uid": autor, "nickname": nick}
     if nivel is not None:
         autor_datos["level"] = nivel
     if rol is not None:
         autor_datos["role"] = rol
-    mensaje = {"type": tipo, "mediaType": 0, "content": texto, "threadId": chat,
+    mensaje = {"type": tipo, "mediaType": media_type, "content": texto, "threadId": chat,
                "messageId": message_id, "author": autor_datos}
+    if media_value is not None:
+        mensaje["mediaValue"] = media_value
     if menciones:
         mensaje["extensions"] = {"mentionedArray": [{"uid": m} for m in menciones]}
     if reply is not None:
@@ -175,6 +185,257 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         client, sub = self.preparar()
         await client.call(evento("hola a todos"))
         self.assertEqual(sub.enviados, [])
+
+    async def test_imagen_sin_configuracion_no_activa_moderacion(self):
+        client, sub = self.preparar()
+        with mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                        new=mock.AsyncMock()) as clasificar:
+            await client.call(evento(autor="u1", message_id="img-1", media_type=100))
+            await client.call(evento(autor="u2", message_id="img-2", media_type=100))
+        clasificar.assert_not_awaited()
+        self.assertEqual(sub.enviados, [])
+
+    async def test_clasificador_de_imagenes_solo_alarma_y_guarda_metadatos(self):
+        client, sub = self.preparar()
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-clasificar", "si")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-borrar", "si")
+        self.db.guardar_ajuste("config:123:anti-raid-silencio", "si")
+        self.db.guardar_ajuste("modlog_chat:123", "staff")
+        resultado = ResultadoImagen("NSFW", 0.93)
+        with (
+            mock.patch("bot.amino.eventos.moderacion.fotos.descargar_imagen_moderacion",
+                       new=mock.AsyncMock(return_value=b"imagen")) as descargar,
+            mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                       new=mock.AsyncMock(return_value=resultado)) as clasificar,
+            mock.patch("bot.amino.eventos.moderacion.Moderacion.titulo_de_chat",
+                       new=mock.AsyncMock(return_value="General")),
+        ):
+            await client.call(evento(autor="u1", message_id="img-1", media_type=100,
+                                     media_value="https://cdn.altamino.top/img-1"))
+            await esperar_imagenes(client)
+        descargar.assert_awaited_once_with("https://cdn.altamino.top/img-1")
+        clasificar.assert_awaited_once_with(b"imagen")
+        self.assertEqual(len(sub.enviados), 1)
+        self.assertIn("NSFW", sub.enviados[0]["mensaje"])
+        self.assertIn("img-1", sub.enviados[0]["mensaje"])
+        filas = self.db.filas("SELECT tipo, motivo, texto FROM moderacion WHERE user_id = ?", ("u1",))
+        self.assertEqual(filas[0]["tipo"], "imagen")
+        self.assertIn("NSFW (93%)", filas[0]["motivo"])
+        self.assertIsNone(filas[0]["texto"])
+
+    async def test_acciones_automaticas_de_imagen_usan_las_acciones_nativas_de_altamino(self):
+        casos = (
+            ("advertir", 0.93, "/s/notice", "warning"),
+            ("strike", 0.98, "/s/notice", "strike"),
+            ("expulsar", 0.996, "/s/chat/thread/chat-1/member/u1", None),
+        )
+        for accion, confianza, ruta_esperada, tipo_aviso in casos:
+            with self.subTest(accion=accion):
+                client, sub = self.preparar()
+                self.db.guardar_ajuste("config:123:anti-raid-imagenes-clasificar", "si")
+                self.db.guardar_ajuste("config:123:anti-raid-imagenes-accion", accion)
+                self.db.guardar_ajuste("modlog_chat:123", "staff")
+                with (
+                    mock.patch("bot.amino.eventos.moderacion.fotos.descargar_imagen_moderacion",
+                               new=mock.AsyncMock(return_value=b"imagen")),
+                    mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                               new=mock.AsyncMock(return_value=ResultadoImagen("NSFW", confianza))),
+                    mock.patch("bot.amino.eventos.moderacion.Moderacion.titulo_de_chat",
+                               new=mock.AsyncMock(return_value="General")),
+                ):
+                    await client.call(evento(autor="u1", message_id=f"{accion}-img", media_type=100))
+                    await esperar_imagenes(client)
+                peticion = next((p for p in sub.peticiones if ruta_esperada in p[1]), None)
+                self.assertIsNotNone(peticion, (accion, sub.peticiones))
+                if tipo_aviso:
+                    self.assertEqual(peticion[2]["noticeType"], 7 if tipo_aviso == "warning" else 4)
+
+    async def test_borrar_imagen_informa_si_falla_sin_mentir_al_staff(self):
+        client, sub = self.preparar()
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-clasificar", "si")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-accion", "borrar")
+        self.db.guardar_ajuste("modlog_chat:123", "staff")
+        with (
+            mock.patch("bot.amino.eventos.moderacion.fotos.descargar_imagen_moderacion",
+                       new=mock.AsyncMock(return_value=b"imagen")),
+            mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                       new=mock.AsyncMock(return_value=ResultadoImagen("NSFW", 0.88))),
+            mock.patch("bot.amino.eventos.moderacion.api.borrar_mensaje",
+                       new=mock.AsyncMock(side_effect=RuntimeError("ActionNotAllowed"))),
+            mock.patch("bot.amino.eventos.moderacion.Moderacion.titulo_de_chat",
+                       new=mock.AsyncMock(return_value="General")),
+        ):
+            await client.call(evento(autor="u1", message_id="del-fail", media_type=100))
+            await esperar_imagenes(client)
+        self.assertEqual(len(sub.enviados), 1)
+        aviso = sub.enviados[0]["mensaje"]
+        self.assertIn("no pude borrar el mensaje", aviso)
+        self.assertNotIn("Acción automática: mensaje borrado", aviso)
+
+    async def test_ban_automatico_exige_dos_imagenes_de_confianza_muy_alta(self):
+        client, sub = self.preparar()
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-clasificar", "si")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-accion", "banear")
+        self.db.guardar_ajuste("modlog_chat:123", "staff")
+        with (
+            mock.patch("bot.amino.eventos.moderacion.fotos.descargar_imagen_moderacion",
+                       new=mock.AsyncMock(side_effect=[b"imagen-1", b"imagen-1", b"imagen-2"])),
+            mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                       new=mock.AsyncMock(return_value=ResultadoImagen("NSFW", 0.9995))),
+            mock.patch("bot.amino.eventos.moderacion.Moderacion.titulo_de_chat",
+                       new=mock.AsyncMock(return_value="General")),
+        ):
+            await client.call(evento(autor="u1", message_id="nsfw-1", media_type=100))
+            await esperar_imagenes(client)
+            #la 1ª imagen ya se borra del chat aunque falte la 2ª para banear
+            self.assertTrue(any(ruta.endswith("/message/nsfw-1/admin") for _, ruta, _ in sub.peticiones))
+            self.assertFalse(any("/ban" in ruta for _, ruta, _ in sub.peticiones))
+            await client.call(evento(autor="u1", message_id="nsfw-2", media_type=100))
+            await esperar_imagenes(client)
+            self.assertFalse(any("/ban" in ruta for _, ruta, _ in sub.peticiones))
+            await client.call(evento(autor="u1", message_id="nsfw-3", media_type=100))
+            await esperar_imagenes(client)
+        self.assertTrue(any(ruta.endswith("/user-profile/u1/ban") for _, ruta, _ in sub.peticiones))
+
+    async def test_no_hay_castigo_ni_aviso_a_staff_aunque_falte_el_rol_en_el_evento(self):
+        for accion in ("avisar", "banear"):
+            with self.subTest(accion=accion):
+                client, sub = self.preparar()
+                self.db.guardar_ajuste("config:123:anti-raid-imagenes-clasificar", "si")
+                self.db.guardar_ajuste("config:123:anti-raid-imagenes-accion", accion)
+                self.db.guardar_ajuste("modlog_chat:123", "staff")
+                sub.roles["u1"] = 100
+                with (
+                    mock.patch("bot.amino.eventos.moderacion.fotos.descargar_imagen_moderacion",
+                               new=mock.AsyncMock(return_value=b"imagen")),
+                    mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                               new=mock.AsyncMock(return_value=ResultadoImagen("NSFW", 1.0))),
+                    mock.patch("bot.amino.eventos.moderacion.Moderacion.titulo_de_chat",
+                               new=mock.AsyncMock(return_value="General")),
+                ):
+                    await client.call(evento(autor="u1", message_id="staff-nsfw-1", media_type=100))
+                    await client.call(evento(autor="u1", message_id="staff-nsfw-2", media_type=100))
+                    await esperar_imagenes(client)
+                self.assertEqual(sub.enviados, [])
+                self.assertFalse(any("/ban" in ruta or "/admin" in ruta for _, ruta, _ in sub.peticiones))
+                self.assertEqual(self.db.filas("SELECT * FROM moderacion WHERE user_id = ?", ("u1",)), [])
+
+    async def test_no_banea_ni_borra_si_altamino_no_deja_verificar_el_rol(self):
+        client, sub = self.preparar()
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-clasificar", "si")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-accion", "banear")
+        self.db.guardar_ajuste("modlog_chat:123", "staff")
+        sub.get_user_info = mock.AsyncMock(side_effect=ConnectionError("502"))
+        with (
+            mock.patch("bot.amino.eventos.moderacion.fotos.descargar_imagen_moderacion",
+                       new=mock.AsyncMock(side_effect=[b"imagen-1", b"imagen-2"])),
+            mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                       new=mock.AsyncMock(return_value=ResultadoImagen("NSFW", 1.0))),
+            mock.patch("bot.amino.eventos.moderacion.Moderacion.titulo_de_chat",
+                       new=mock.AsyncMock(return_value="General")),
+        ):
+            await client.call(evento(autor="u1", message_id="unknown-role-1", media_type=100))
+            await client.call(evento(autor="u1", message_id="unknown-role-2", media_type=100))
+            await esperar_imagenes(client)
+        self.assertFalse(any("/ban" in ruta or "/admin" in ruta for _, ruta, _ in sub.peticiones))
+        self.assertIn("no pude verificar el rol", sub.enviados[-1]["mensaje"])
+
+    async def test_clasificador_no_bloquea_el_websocket_ni_la_deteccion_de_rafagas(self):
+        client, sub = self.preparar()
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-clasificar", "si")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes", "si")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-limite", "2")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-segundos", "30")
+        self.db.guardar_ajuste("config:123:anti-raid-imagenes-autores", "2")
+        self.db.guardar_ajuste("modlog_chat:123", "staff")
+        listo = asyncio.Event()
+
+        async def clasificador_lento(_contenido):
+            await listo.wait()
+            return None
+
+        with (
+            mock.patch("bot.amino.eventos.moderacion.fotos.descargar_imagen_moderacion",
+                       new=mock.AsyncMock(return_value=b"imagen")),
+            mock.patch("bot.funciones.moderacion.imagenes.ClasificadorImagenes.clasificar",
+                       side_effect=clasificador_lento),
+            mock.patch("bot.amino.eventos.moderacion.api.datos_chat",
+                       new=mock.AsyncMock(return_value={"type": 2, "title": "General"})),
+        ):
+            #el handler vuelve enseguida aunque el clasificador siga esperando
+            await asyncio.wait_for(
+                client.call(evento(autor="u1", message_id="slow-1", media_type=100, rol=0)),
+                timeout=0.5,
+            )
+            await asyncio.wait_for(
+                client.call(evento(autor="u2", message_id="slow-2", media_type=100, rol=0)),
+                timeout=0.5,
+            )
+            listo.set()
+            await esperar_imagenes(client)
+        self.assertEqual(len(sub.enviados), 1)
+        self.assertIn("ráfaga", sub.enviados[0]["mensaje"].lower())
+
+    async def test_rafaga_de_imagenes_avisa_borra_y_pausa_si_se_configura(self):
+        client, sub = self.preparar()
+        for clave, valor in {
+            "anti-raid-imagenes": "si",
+            "anti-raid-imagenes-limite": "3",
+            "anti-raid-imagenes-segundos": "30",
+            "anti-raid-imagenes-autores": "2",
+            "anti-raid-imagenes-borrar": "si",
+            "anti-raid-silencio": "si",
+            "modlog_chat:123": "staff",
+        }.items():
+            self.db.guardar_ajuste(f"config:123:{clave}" if clave != "modlog_chat:123" else clave, valor)
+        chat = {"type": 2, "title": "General", "author": {"uid": UID_BOT}, "extensions": {}}
+        with (
+            mock.patch("bot.amino.eventos.moderacion.api.datos_chat", new=mock.AsyncMock(return_value=chat)),
+            mock.patch("bot.amino.eventos.moderacion.api.solo_lectura", new=mock.AsyncMock()) as solo_lectura,
+            mock.patch("bot.amino.eventos.moderacion.api.borrar_mensaje", new=mock.AsyncMock()) as borrar,
+        ):
+            for uid, message_id in (("u1", "img-1"), ("u2", "img-2"), ("u1", "img-3")):
+                await client.call(evento(autor=uid, message_id=message_id, media_type=100))
+            await client.call(evento(autor="u3", message_id="img-4", media_type=100))
+            await esperar_imagenes(client)
+
+        self.assertEqual(borrar.await_count, 3)
+        solo_lectura.assert_awaited_once_with(sub, "123", "chat-1", True)
+        self.assertEqual(len(sub.enviados), 2)
+        self.assertIn("ráfaga", sub.enviados[-1]["mensaje"].lower())
+        self.assertIn("u1", sub.enviados[-1]["mensaje"])
+        self.assertIn("u2", sub.enviados[-1]["mensaje"])
+
+    async def test_rafaga_ignora_staff_sin_rol_en_el_evento_y_corta_si_falta_permiso(self):
+        client, sub = self.preparar()
+        for clave, valor in {
+            "anti-raid-imagenes": "si",
+            "anti-raid-imagenes-limite": "3",
+            "anti-raid-imagenes-segundos": "30",
+            "anti-raid-imagenes-autores": "2",
+            "anti-raid-imagenes-borrar": "si",
+            "modlog_chat:123": "staff",
+        }.items():
+            self.db.guardar_ajuste(f"config:123:{clave}" if clave != "modlog_chat:123" else clave, valor)
+        sub.roles["staff1"] = 100
+        with mock.patch("bot.amino.eventos.moderacion.api.borrar_mensaje", new=mock.AsyncMock()) as borrar:
+            for uid, mid in (("staff1", "s1"), ("staff1", "s2"), ("u1", "m1")):
+                await client.call(evento(autor=uid, message_id=mid, media_type=100))
+            await esperar_imagenes(client)
+        borrar.assert_not_awaited()
+        self.assertEqual(sub.enviados, [])
+
+        #si Bigotes no tiene permiso de curador, no repite 50 borrados fallidos
+        with (
+            mock.patch("bot.amino.eventos.moderacion.api.datos_chat",
+                       new=mock.AsyncMock(return_value={"type": 2, "title": "General"})),
+            mock.patch("bot.amino.eventos.moderacion.api.borrar_mensaje",
+                       new=mock.AsyncMock(side_effect=RuntimeError("ActionNotAllowed"))) as borrar_fallo,
+        ):
+            for uid, mid in (("u2", "m2"), ("u3", "m3")):
+                await client.call(evento(autor=uid, message_id=mid, media_type=100, rol=0))
+            await esperar_imagenes(client)
+        self.assertEqual(borrar_fallo.await_count, 1)
 
     async def test_ignora_sus_propios_mensajes(self):
         client, sub = self.preparar()

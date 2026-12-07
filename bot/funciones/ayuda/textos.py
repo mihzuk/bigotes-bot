@@ -190,9 +190,9 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}sortear", "termina el sorteo ya"),
     (f"{P}salir", "me voy de este chat"),
     (f"{P}chats", "mis chats; salir 3 me saca de uno"),
-    (f"{P}modlog", "aquí: los avisos de moderación a este chat"),
+    (f"{P}modlog", "aquí: avisos de texto, raids e imágenes a este chat"),
     (f"{P}botlog", "aquí: los mensajes borrados a este chat"),
-    (f"{P}historial", "@alguien: sus avisos del automod"),
+    (f"{P}historial", "@alguien: avisos de texto e imágenes y acciones automáticas"),
     (f"{P}filtro", "añadir o quitar palabras prohibidas"),
     (f"{P}enlaces", "permitir o quitar sitios"),
     (f"{P}novedades", "aquí: aviso de versiones nuevas"),
@@ -242,19 +242,41 @@ DETALLES_AYUDA = {
     "despedida": f"{P}despedida texto ¡Hasta pronto, {{usuario}}! (staff) cambia la despedida del chat. "
                  f"{P}despedida probar la enseña y {P}despedida restaurar vuelve a la de siempre. Se enciende "
                  f"con {P}config despedida si.",
-    "modlog": f"{P}modlog aquí (staff): los avisos del automod y del anti-raid llegan a este chat. "
-              f"{P}modlog no lo quita. El automod se enciende con {P}config automod si, y cada filtro por "
-              "separado (automod-palabras, automod-enlaces, automod-flood, automod-menciones, "
-              "automod-mayusculas); automod-recordar le recuerda la norma a quien escribió. El anti-raid, "
-              f"con {P}config anti-raid si. Si soy curador, automod-borrar borra el spam al momento y "
-              "automod-expulsar saca del chat a las cuentas nuevas que lo mandan.",
+    "modlog": f"{P}modlog aquí (staff) elige este chat para los avisos; usa {P}modlog no para quitarlo. "
+              f"Prepara primero un chat privado del staff. Para texto: {P}config automod si y activa los "
+              "filtros que quieras (palabras, enlaces, flood, menciones y mayúsculas). "
+              f"{P}config automod-borrar si borra mensajes detectados; {P}config automod-expulsar si solo "
+              "expulsa cuentas nuevas que hacen flood o envían enlaces no permitidos. "
+              f"{P}config anti-raid si detecta oleadas de miembros nuevos; {P}config anti-raid-silencio si "
+              "pone en solo lectura los chats públicos donde Bigotes es anfitrión o coanfitrión.\n"
+              f"Para imágenes activa {P}config anti-raid-imagenes si (ráfagas) y "
+              f"{P}config anti-raid-imagenes-clasificar si (clasificación local NSFW/NSFL). Por defecto, "
+              "la alarma de ráfaga salta con 6 imágenes de 2 cuentas en 30 segundos; cuenta volumen, "
+              "no contenido. Si activas "
+              f"{P}config anti-raid-imagenes-borrar si, puede borrar hasta 50 imágenes recientes de esa "
+              "ráfaga; si activas anti-raid-silencio, puede pausar el chat afectado.\n"
+              f"{P}config anti-raid-imagenes-accion permite avisar, borrar, advertir, aplicar strike de 1 h, "
+              "expulsar del chat o banear de la comunidad. Los umbrales son 80%, 90%, 97%, 99,5% y 99,9%; "
+              "en los modos de advertir a banear también intenta borrar la imagen detectada (≥80%). "
+              "El ban es por autor: exige dos imágenes distintas, ambas ≥99,9%, en una ventana de 15 min; "
+              "esa ventana confirma el ban y no retrasa el borrado ni la alarma de ráfaga. La confianza no "
+              "es fiable al 100%: puede omitir imágenes o marcar imágenes seguras. Empieza en avisar, "
+              "revisa el modlog y usa banear solo si "
+              "aceptas el riesgo de falsos positivos. Borrar exige curador o líder; advertir, strike y "
+              "banear exigen líder; y Bigotes nunca sanciona a cuentas de staff ni si no puede verificar el rol.\n"
+              "El clasificador descarga un modelo de unos 106 MiB al primer uso tras cada reinicio. Analiza las "
+              "imágenes temporalmente en memoria (incluidos hasta 4 fotogramas en GIFs animados); Bigotes no "
+              "las guarda ni las envía a un servicio de IA. "
+              "El modelo puede fallar y reconocer peor algunos tipos de gore; el aviso no sustituye la revisión "
+              "del staff.",
     "botlog": f"{P}botlog aquí (staff): guardo unas horas lo que se escribe en los chats de grupo y "
               "públicos donde estoy y, cuando alguien borra un mensaje, lo cuento en este chat (el mismo "
               f"registro de {P}modlog). {P}botlog horas 12 cambia cuánto lo guardo (de 1 a 24); pasadas "
               "esas horas lo borro todo, también mis avisos de este chat. "
               f"{P}botlog apagar lo apaga y borra todo lo guardado. Los chats privados no se guardan.",
-    "historial": f"{P}historial @alguien (staff): los avisos del automod que tiene apuntados. Lo demás "
-                 "(avisos, sanciones, baneos) está en el menú de moderación de AltAmino.",
+    "historial": f"{P}historial @alguien (staff): avisos de texto, clasificaciones NSFW/NSFL y acciones "
+                 "automáticas anotadas por Bigotes. AltAmino conserva además sus advertencias, strikes y "
+                 "baneos en el historial nativo de moderación.",
     "filtro": f"{P}filtro añadir palabra, {P}filtro quitar palabra o {P}filtro (staff). Vale una frase. "
               "Las detecta aunque las escriban con tildes, números (h0l4) o letras repetidas.",
     "enlaces": f"{P}enlaces permitir youtube.com, {P}enlaces quitar youtube.com o {P}enlaces (staff): los "

@@ -6,10 +6,18 @@ from types import SimpleNamespace
 
 from bot import comandos, textos
 from bot.funciones.moderacion import moderacion as m
+from bot.funciones.moderacion import textos as textos_moderacion
 from bot.nucleo.db import BaseDeDatos
 
 
 class TestAutomod(unittest.TestCase):
+    def test_aviso_de_imagen_menciona_que_el_filtro_no_es_perfecto(self):
+        resultado = textos_moderacion.aviso_imagen_clasificada(
+            "Fathi", "moderación", "msg-1", SimpleNamespace(etiqueta="NSFW", confianza=0.91))
+        self.assertIn("no es fiable al 100%", resultado)
+        self.assertIn("omitir imágenes", resultado)
+        self.assertIn("marcar imágenes seguras", resultado)
+
     def test_normalizar(self):
         self.assertEqual(m.normalizar("H0LAAA Áh"), "hola ah")
 
@@ -75,6 +83,57 @@ class TestAutomod(unittest.TestCase):
         #pasada la ventana, los de antes no cuentan
         ahora[0] += m.RAID_ESPERA + 1
         self.assertIsNone(raid.contar("123", 2, 8))
+
+    def test_anti_raid_imagenes_exige_varias_cuentas_y_usa_ventana(self):
+        ahora = [100.0]
+        raid = m.RaidImagenes(reloj=lambda: ahora[0])
+        self.assertIsNone(raid.contar("123", "chat-a", "u1", "m1", 3, 30, 2))
+        self.assertIsNone(raid.contar("123", "chat-a", "u1", "m2", 3, 30, 2))
+        resultado = raid.contar("123", "chat-a", "u2", "m3", 3, 30, 2)
+        self.assertEqual(resultado, (3, 2, ["m1", "m2", "m3"], ["u1", "u2"]))
+        self.assertIsNone(raid.contar("123", "chat-a", "u3", "m4", 3, 30, 2))
+        ahora[0] += 31
+        self.assertIsNone(raid.contar("123", "chat-a", "u3", "m5", 3, 30, 2))
+
+    def test_anti_raid_imagenes_separa_comunidades_y_chats(self):
+        raid = m.RaidImagenes(reloj=lambda: 100.0)
+        self.assertIsNone(raid.contar("123", "chat-a", "u1", "m1", 2, 30, 2))
+        self.assertIsNone(raid.contar("123", "chat-b", "u2", "m2", 2, 30, 2))
+        self.assertIsNone(raid.contar("150", "chat-a", "u3", "m3", 2, 30, 2))
+        self.assertEqual(raid.contar("123", "chat-a", "u4", "m4", 2, 30, 2),
+                         (2, 2, ["m1", "m4"], ["u1", "u4"]))
+
+    def test_ban_por_imagenes_exige_dos_mensajes_distintos_y_confianza_alta(self):
+        ahora = [100.0]
+        raid = m.RaidImagenes(reloj=lambda: ahora[0])
+        self.assertEqual(raid.confirmar_imagen_nsfw("123", "u1", "m1", 0.998, "h1"), 0)
+        self.assertEqual(raid.confirmar_imagen_nsfw("123", "u1", "m1", 0.999, "h1"), 1)
+        #un evento repetido no da una segunda falta
+        self.assertEqual(raid.confirmar_imagen_nsfw("123", "u1", "m1", 1.0, "h1"), 1)
+        #el mismo archivo en otro mensaje tampoco confirma una amenaza independiente
+        self.assertEqual(raid.confirmar_imagen_nsfw("123", "u1", "m1b", 1.0, "h1"), 1)
+        #una comunidad distinta no comparte evidencia
+        self.assertEqual(raid.confirmar_imagen_nsfw("150", "u1", "m2", 1.0, "h2"), 1)
+        self.assertEqual(raid.confirmar_imagen_nsfw("123", "u1", "m2", 0.999, "h2"), 2)
+        ahora[0] += 901
+        self.assertEqual(raid.confirmar_imagen_nsfw("123", "u1", "m3", 1.0, "h3"), 1)
+
+    def test_quitar_autores_de_staff_anula_o_recalcula_la_rafaga(self):
+        ahora = [100.0]
+        raid = m.RaidImagenes(reloj=lambda: ahora[0])
+        raid.contar("123", "chat-a", "staff1", "m1", 3, 30, 2)
+        raid.contar("123", "chat-a", "staff1", "m2", 3, 30, 2)
+        self.assertEqual(
+            raid.contar("123", "chat-a", "u2", "m3", 3, 30, 2),
+            (3, 2, ["m1", "m2", "m3"], ["staff1", "u2"]),
+        )
+        #al excluir al staff ya no hay ráfaga ni queda bloqueada la espera
+        self.assertIsNone(raid.quitar_autores("123", "chat-a", {"staff1"}, 3, 30, 2))
+        raid.contar("123", "chat-a", "u3", "m4", 3, 30, 2)
+        self.assertEqual(
+            raid.contar("123", "chat-a", "u2", "m5", 3, 30, 2),
+            (3, 2, ["m3", "m4", "m5"], ["u2", "u3"]),
+        )
 
 
 class TestListasYRegistro(unittest.TestCase):

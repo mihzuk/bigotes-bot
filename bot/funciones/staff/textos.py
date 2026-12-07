@@ -163,6 +163,13 @@ def config_lista(grupos: list[tuple[str, list[tuple[str, str | None, bool, str]]
                 lineas.append(f"[C]{'✅' if valor == 'si' else '❌'} {clave} · {corta}")
             else:
                 lineas.append(f"[C]{VIÑETA} {clave}: {valor or SIN_PONER} · {corta}")
+        if titulo == "Moderación":
+            lineas.append(
+                f"[I]Guardia: pon {P}modlog aquí en un chat privado del staff; empieza con "
+                f"{P}config anti-raid-imagenes-accion avisar. La alarma de ráfaga empieza en 6 imágenes, "
+                "2 cuentas y 30 s; cuenta volumen, no contenido. El ban exige dos imágenes distintas del "
+                "mismo autor ≥99,9% en 15 min; esa ventana no retrasa la alarma ni los borrados. El modelo puede equivocarse."
+            )
     lineas += [f"[CI]Para qué sirve uno: {P}config despedida",
                f"[CI]Cambiarlo: {P}config despedida si"]
     if restaurar:
@@ -204,15 +211,20 @@ def config_historial(cambios: list[tuple[str, str, str, str, str]]) -> str:
     )
 
 
-def config_uno(clave: str, valor: str | None, descripcion: str, si_no: bool) -> str:
+def config_uno(clave: str, valor: str | None, descripcion: str, si_no: bool,
+               opciones: tuple[str, ...] = ()) -> str:
     """!config despedida: cómo está y para qué sirve."""
     if si_no:
         ejemplo = f"{P}config {clave} {'no' if valor == 'si' else 'si'}"
+    elif opciones:
+        ejemplo = f"{P}config {clave} {opciones[0]}"
     else:
         ejemplo = f"{P}config {clave} y el valor"
+    detalle_opciones = f"[CI]Opciones: {', '.join(opciones)}" if opciones else None
     return bloque(
         f"[CB]{clave}: {valor_visible(valor, si_no)}",
         f"[CI]{descripcion}",
+        *([detalle_opciones] if detalle_opciones else []),
         f"[C]Para cambiarlo: {ejemplo}",
     )
 

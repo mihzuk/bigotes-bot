@@ -113,6 +113,16 @@ class TestAjustes(unittest.TestCase):
             self.assertTrue(0 < len(corta) <= 26, clave)
         self.assertIn("❌ despedida · despedida al salir", self.c("!config bienvenidas"))
 
+    def test_ajuste_de_accion_nsfw_muestra_opciones_y_es_conservador_por_defecto(self):
+        self.assertEqual(self.ajustes.valor("anti-raid-imagenes-accion"), "avisar")
+        menu = self.c("!config anti-raid-imagenes-accion")
+        for opcion in ("avisar", "borrar", "advertir", "strike", "expulsar", "banear"):
+            self.assertIn(opcion, menu)
+        self.assertIn("dos imágenes distintas", menu)
+        self.assertEqual(self.c("!config anti-raid-imagenes-accion banear"),
+                         textos.config_ok("anti-raid-imagenes-accion", "banear", False))
+        self.assertEqual(self.ajustes.valor("anti-raid-imagenes-accion"), "banear")
+
     def test_buscar(self):
         muro = self.c("!config buscar MURO")
         self.assertIn("bienvenida-muro", muro)

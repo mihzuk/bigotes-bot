@@ -29,6 +29,7 @@ from bot.funciones.mesa.partidas.blackjack import GestorBlackjack
 from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
 from bot.funciones.moderacion import moderacion as moderacion_mod
 from bot.funciones.moderacion.borrados import RegistroBorrados
+from bot.funciones.moderacion.imagenes import ClasificadorImagenes
 from bot.funciones.roleplay.matrimonio import GestorPropuestas
 from bot.funciones.salas.proyeccion import GestorSalas
 from bot.funciones.utilidades.ia import IA
@@ -87,6 +88,11 @@ class Bigotes(Vigilante):
         #a la misma persona, como mucho se la saca del mismo chat una vez cada pocos minutos
         self.expulsiones = moderacion_mod.Avisados()
         self.vigilancia_raid = moderacion_mod.Raid()
+        self.vigilancia_raid_imagenes = moderacion_mod.RaidImagenes()
+        self.clasificador_imagenes = ClasificadorImagenes()
+        self.tareas_imagenes: set[asyncio.Task] = set()
+        self.no_staff_imagenes: dict[tuple[str, str], float] = {}
+        self.ultimo_aviso_cola_imagenes = [float("-inf")]
         self.cerebro = IA(self.config.ia_clave, self.config.ia_url)
         self.ultima_revision_versiones = [0.0]
         self.ultima_revision_novedades_bigotes = [0.0]
@@ -127,6 +133,7 @@ class Bigotes(Vigilante):
             self.client.event(_tipo)(self.apuntar_aviso(_tipo))
         #los manejadores de AltAmino
         self.client.event(wsEvent.on_text_message)(self.al_recibir_mensaje)
+        self.client.event(wsEvent.on_image_message)(self.al_recibir_imagen)
         #los mensajes con enlace solo llegan como notificación (ver al_avisar_mensaje)
         self.client.event(wsEvent.on_message_notification)(self.al_avisar_mensaje)
         self.client.event(wsEvent.on_group_member_join)(self.al_entrar_alguien)

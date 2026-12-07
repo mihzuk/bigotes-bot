@@ -6,6 +6,8 @@ import time
 
 import aiohttp
 
+from bot.funciones.moderacion.imagenes import ErrorDescarga, descargar_acotado, url_permitida
+
 log = logging.getLogger("bot")
 
 #cuánto se recuerda una foto ya descargada, y cuántas como mucho
@@ -14,6 +16,8 @@ MAX_FOTOS = 200
 #las fotos más grandes no se descargan (una foto de perfil normal pesa mucho menos)
 MAX_BYTES = 3 * 1024 * 1024
 ESPERA_MAXIMA = 8
+DOMINIOS_MODERACION = ("altamino.top", "aminoapps.com", "narvii.com")
+_ultimo_aviso_moderacion = float("-inf")
 
 _memoria: dict[str, tuple[bytes, float]] = {}
 #descargas que están en marcha ahora mismo, para no bajar la misma foto dos veces a la vez
@@ -85,3 +89,36 @@ async def _descargar(url: str) -> bytes | None:
 async def descargar_varias(urls: list[str | None]) -> list[bytes | None]:
     """Varias a la vez, para el ranking."""
     return list(await asyncio.gather(*(descargar_foto(url) for url in urls)))
+
+
+def _url_permitida(url: str) -> bool:
+    return url_permitida(url, DOMINIOS_MODERACION)
+
+
+async def descargar_imagen_moderacion(url: str | None) -> bytes | None:
+    """Descarga temporalmente una imagen de AltAmino, sin cachearla ni escribirla en disco."""
+    if not url or not _url_permitida(url):
+        _avisar_fallo_moderacion("enlace de imagen no permitido")
+        return None
+    try:
+        return await descargar_acotado(
+            url, MAX_BYTES, ESPERA_MAXIMA, DOMINIOS_MODERACION, crear_sesion=aiohttp.ClientSession
+        )
+    except (aiohttp.ClientError, ErrorDescarga, TimeoutError, ValueError) as error:
+        detalle = (
+            str(error)
+            if isinstance(error, (ErrorDescarga, ValueError))
+            else type(error).__name__
+        )
+        _avisar_fallo_moderacion(detalle)
+        return None
+
+
+def _avisar_fallo_moderacion(detalle: str) -> None:
+    global _ultimo_aviso_moderacion
+    ahora = time.monotonic()
+    if ahora - _ultimo_aviso_moderacion >= 300:
+        log.warning("No pude descargar una imagen para moderación: %s", detalle)
+        _ultimo_aviso_moderacion = ahora
+    else:
+        log.debug("Sigue sin estar disponible la descarga de imágenes para moderación: %s", detalle)

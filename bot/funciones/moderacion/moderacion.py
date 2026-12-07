@@ -28,6 +28,7 @@ CLAVE_MODLOG = "modlog_chat:"
 #tipos de lo que se apunta en el registro
 AUTOMOD = "automod"
 RAID = "raid"
+IMAGEN = "imagen"
 
 #lo que mira el automod (el ajuste de cada uno es "automod-" + nombre)
 PALABRAS = "palabras"
@@ -65,6 +66,9 @@ ESPERA_AVISO = 300
 #anti-raid: se cuenta la gente nueva de los últimos tantos segundos, y tras avisar se espera
 RAID_VENTANA = 600
 RAID_ESPERA = 1800
+#anti-raid de imágenes: pausa entre avisos y máximo de borrados por ráfaga
+RAID_IMAGENES_ESPERA = 300
+RAID_IMAGENES_MAX_BORRADO = 50
 
 #números y símbolos que se usan para disimular letras
 _DISFRACES = str.maketrans({"0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "@": "a", "$": "s"})
@@ -225,6 +229,100 @@ class Raid:
             return None
         self._avisado[str(com_id)] = ahora
         return len(entradas)
+
+
+class RaidImagenes:
+    """Recuerda las imágenes recientes de cada chat, sin guardar su contenido."""
+
+    def __init__(self, reloj=None):
+        self._reloj = reloj or time.time
+        self._entradas: dict[tuple[str, str], deque] = {}
+        self._avisado: dict[tuple[str, str], float] = {}
+        self._clasificaciones: dict[tuple[str, str], deque] = {}
+        self._proxima_limpieza = 1000
+
+    def contar(self, com_id: str, chat_id: str, user_id: str, message_id: str | None,
+               limite: int, ventana: float,
+               autores_minimos: int) -> tuple[int, int, list[str], list[str]] | None:
+        """Devuelve el tamaño de una ráfaga si alcanza el límite y participan varias cuentas."""
+        if limite <= 0 or ventana <= 0 or autores_minimos <= 0:
+            return None
+        ahora = self._reloj()
+        clave = (str(com_id), chat_id)
+        recientes = self._entradas.setdefault(clave, deque(maxlen=1000))
+        while recientes and ahora - recientes[0][0] > ventana:
+            recientes.popleft()
+        recientes.append((ahora, user_id, message_id))
+        if len(self._entradas) >= self._proxima_limpieza:
+            self._limpiar(ahora)
+            self._proxima_limpieza = len(self._entradas) + 100
+        autores = {uid for _, uid, _ in recientes}
+        if len(recientes) < limite or len(autores) < autores_minimos:
+            return None
+        if ahora - self._avisado.get(clave, float("-inf")) < RAID_IMAGENES_ESPERA:
+            return None
+        self._avisado[clave] = ahora
+        ids = [mid for _, _, mid in recientes if mid]
+        return len(recientes), len(autores), ids, sorted(autores)
+
+    def quitar_autores(self, com_id: str, chat_id: str, autores_staff: set[str],
+                       limite: int, ventana: float,
+                       autores_minimos: int) -> tuple[int, int, list[str], list[str]] | None:
+        """Excluye cuentas confirmadas de staff y reevalúa si la ráfaga sigue activa."""
+        clave = (str(com_id), chat_id)
+        recientes = self._entradas.get(clave)
+        if not recientes:
+            self._avisado.pop(clave, None)
+            return None
+        ahora = self._reloj()
+        filtradas = deque(
+            ((t, uid, mid) for t, uid, mid in recientes if uid not in autores_staff and ahora - t <= ventana),
+            maxlen=1000,
+        )
+        if filtradas:
+            self._entradas[clave] = filtradas
+        else:
+            self._entradas.pop(clave, None)
+        autores = {uid for _, uid, _ in filtradas}
+        if len(filtradas) < limite or len(autores) < autores_minimos:
+            self._avisado.pop(clave, None)
+            return None
+        ids = [mid for _, _, mid in filtradas if mid]
+        return len(filtradas), len(autores), ids, sorted(autores)
+
+    def _limpiar(self, ahora: float) -> None:
+        for clave, recientes in list(self._entradas.items()):
+            while recientes and ahora - recientes[0][0] > RAID_VENTANA:
+                recientes.popleft()
+            if not recientes:
+                del self._entradas[clave]
+                self._avisado.pop(clave, None)
+        for clave, recientes in list(self._clasificaciones.items()):
+            while recientes and ahora - recientes[0][0] > 900:
+                recientes.popleft()
+            if not recientes:
+                del self._clasificaciones[clave]
+
+    def confirmar_imagen_nsfw(self, com_id: str, user_id: str, message_id: str | None,
+                              confianza: float, huella: str | None,
+                              umbral: float = 0.999, ventana: int = 900) -> int:
+        """Cuenta imágenes distintas de alta confianza; guarda IDs y huellas solo en memoria."""
+        if not message_id or not huella or confianza < umbral:
+            return 0
+        ahora = self._reloj()
+        clave = (str(com_id), user_id)
+        recientes = self._clasificaciones.setdefault(clave, deque(maxlen=10))
+        while recientes and ahora - recientes[0][0] > ventana:
+            recientes.popleft()
+        if all(mid != message_id and firma != huella for _, mid, firma in recientes):
+            recientes.append((ahora, message_id, huella))
+        if len(self._clasificaciones) > 1000:
+            for uid, datos in list(self._clasificaciones.items()):
+                while datos and ahora - datos[0][0] > ventana:
+                    datos.popleft()
+                if not datos:
+                    del self._clasificaciones[uid]
+        return len(recientes)
 
 
 #el chat del staff
