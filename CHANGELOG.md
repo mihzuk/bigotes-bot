@@ -2,6 +2,14 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.12.0](https://github.com/mihzuk/bigotes-bot/compare/v1.11.0...v1.12.0) (2026-12-07)
+
+
+### Novedades
+
+* publica moderación de imágenes con modelo L ([bb394e9](https://github.com/mihzuk/bigotes-bot/commit/bb394e91277860bec69da374fd2d6bb29613aeb7))
+* publica moderación de imágenes con modelo L ([b54d151](https://github.com/mihzuk/bigotes-bot/commit/b54d15187794231ec8380e9248b8fd58374ca7c8))
+
 ## [1.11.0](https://github.com/mihzuk/bigotes-bot/compare/v1.10.0...v1.11.0) (2026-12-04)
 
 
