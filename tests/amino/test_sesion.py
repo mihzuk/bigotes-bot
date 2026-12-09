@@ -29,9 +29,8 @@ class TestSesion(unittest.IsolatedAsyncioTestCase):
         return parche.start()
 
     def toca_revisar(self, horas_desde_login=0.0):
-        ahora = time.monotonic()
-        self.bot.ultima_revision_sesion[0] = ahora - c.INTERVALO_SESION
-        self.bot.ultimo_login[0] = ahora - horas_desde_login * 3600
+        self.bot.turnos.olvidar("sesion")
+        self.bot.ultimo_login = time.time() - horas_desde_login * 3600
 
     async def test_no_comprueba_antes_de_tiempo(self):
         await self.bot.revisar_sesion()
@@ -40,20 +39,20 @@ class TestSesion(unittest.IsolatedAsyncioTestCase):
 
     async def test_con_la_sesion_buena_no_vuelve_a_entrar(self):
         self.toca_revisar()
-        self.bot.fallos_sesion[0] = 2
+        self.bot.fallos_sesion = 2
         await self.bot.revisar_sesion()
         self.comprobar.assert_awaited_once()
         self.entrar.assert_not_awaited()
-        self.assertEqual(self.bot.fallos_sesion[0], 0)
+        self.assertEqual(self.bot.fallos_sesion, 0)
 
     async def test_si_caduca_vuelve_a_entrar_con_la_cuenta_del_env(self):
         self.toca_revisar()
         self.comprobar.side_effect = exceptions.InvalidSession("caducada")
-        antes = self.bot.ultimo_login[0]
+        antes = self.bot.ultimo_login
         with self.assertLogs("bot", level="INFO") as avisos:
             await self.bot.revisar_sesion()
         self.entrar.assert_awaited_once_with(self.bot.client, "bot@ejemplo.com", "clave")
-        self.assertGreater(self.bot.ultimo_login[0], antes)
+        self.assertGreater(self.bot.ultimo_login, antes)
         self.assertIn("Sesión renovada", avisos.output[-1])
 
     async def test_la_renueva_cada_poco_aunque_siga_valiendo(self):
@@ -68,7 +67,7 @@ class TestSesion(unittest.IsolatedAsyncioTestCase):
         self.comprobar.side_effect = exceptions.ConnectionFailed("sin red")
         await self.bot.revisar_sesion()
         self.entrar.assert_not_awaited()
-        self.assertEqual(self.bot.fallos_sesion[0], 0)
+        self.assertEqual(self.bot.fallos_sesion, 0)
 
     async def test_vuelve_a_entrar_tras_varias_respuestas_raras_seguidas(self):
         #como las páginas HTML que da AltAmino en vez de JSON
@@ -81,7 +80,7 @@ class TestSesion(unittest.IsolatedAsyncioTestCase):
             self.toca_revisar()
             await self.bot.revisar_sesion()
         self.entrar.assert_awaited_once()
-        self.assertEqual(self.bot.fallos_sesion[0], 0)
+        self.assertEqual(self.bot.fallos_sesion, 0)
 
     async def test_si_no_puede_entrar_lo_reintenta_en_la_siguiente_revision(self):
         self.toca_revisar()

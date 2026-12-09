@@ -176,7 +176,7 @@ class PruebasTenerAlDia(unittest.IsolatedAsyncioTestCase):
         self.bigotes.ajustes.poner("blog-bigotes", "si")
 
     async def vuelta(self):
-        self.bigotes.ultima_revision_blog.clear()
+        self.bigotes.turnos.olvidar("blog")
         await self.bigotes.tener_blog_al_dia()
 
     async def test_apagado_no_hace_nada(self):

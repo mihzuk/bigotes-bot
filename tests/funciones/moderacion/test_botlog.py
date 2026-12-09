@@ -237,7 +237,7 @@ class PruebasRevision(unittest.IsolatedAsyncioTestCase):
         moderacion_mod.poner_chat_modlog(self.db, COM, "registro")
 
     async def vuelta(self):
-        self.bigotes.ultima_revision_botlog.clear()
+        self.bigotes.turnos.olvidar("botlog")
         await self.bigotes.revisar_botlog()
 
     def mensaje(self, message_id, chat="grupo", texto="algo feo"):
