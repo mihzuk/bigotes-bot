@@ -20,6 +20,14 @@ CHAT_PUBLICO = 2
 PAGINAS_CHATS = 10
 
 
+def es_fallo_pasajero(error: Exception) -> bool:
+    """Si el error es de AltAmino y no de Bigotes: sin conexión, o una página de error HTML (502,
+    503...) en vez de JSON. Se arregla solo al rato."""
+    return (isinstance(error, ConnectionError)
+            or type(error).__name__ in ("ContentTypeError", "InvalidResponse")
+            or "unexpected mimetype" in str(error))
+
+
 #la sesión (estas reciben el cliente principal, no el de una comunidad)
 
 async def comprobar_sesion(client) -> None:

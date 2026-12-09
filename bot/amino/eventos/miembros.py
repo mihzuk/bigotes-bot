@@ -27,9 +27,8 @@ class Miembros(Mensajes):
             dar_bienvenida, anti_raid = ajustes.si("bienvenida-muro"), ajustes.si("anti-raid")
             if not dar_bienvenida and not anti_raid:
                 continue
-            if ahora - self.ultima_revision_miembros.get(com_id, 0) < c.INTERVALO_BIENVENIDAS:
+            if not self.turnos.toca(("bienvenidas", com_id), c.INTERVALO_BIENVENIDAS, ahora):
                 continue
-            self.ultima_revision_miembros[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             #de paso, el staff queda consultado de antemano: así la bienvenida del chat no espera
             await equipo.actual(sub_client, com_id)
