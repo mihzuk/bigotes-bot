@@ -76,6 +76,8 @@ async def main() -> None:
         if apagado.is_set():
             print("Bot apagado por mantenimiento.")
     finally:
+        #cierra la conexión HTTP que zarpa comparte entre peticiones
+        await client.close()
         db.cerrar()
 
 
