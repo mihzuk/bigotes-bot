@@ -15,6 +15,9 @@ from bot.nucleo import tiempo
 
 log = logging.getLogger("bot")
 
+#confianza mínima para cada acción de anti-raid-imagenes-accion (avisar no tiene: solo avisa)
+UMBRALES_IMAGEN = {"borrar": 0.8, "advertir": 0.9, "strike": 0.97, "expulsar": 0.995, "banear": 0.999}
+
 
 def _sin_permiso_moderacion(error: Exception) -> bool:
     texto = f"{type(error).__name__} {error}".lower()
@@ -43,9 +46,8 @@ class Moderacion(Envio):
                     self.botlog_vacio.add(com_id)
                 continue
             self.botlog_vacio.discard(com_id)
-            if ahora - self.ultima_revision_botlog.get(com_id, 0) < c.INTERVALO_BOTLOG:
+            if not self.turnos.toca(("botlog", com_id), c.INTERVALO_BOTLOG, ahora):
                 continue
-            self.ultima_revision_botlog[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             momento = self.db.ahora()
             horas = botlog.horas(ajustes.valor("botlog-horas"))
@@ -190,19 +192,21 @@ class Moderacion(Envio):
 
     async def revisar_contenido_imagen(self, event, autor) -> None:
         """Clasifica una imagen, aplica solo la acción optativa y muy conservadora configurada."""
-        contenido = await fotos.descargar_imagen_moderacion(event.message.mediaValue)
-        if contenido is None:
-            return
-        resultado = await self.clasificador_imagenes.clasificar(contenido)
+        async with self.cupo_imagenes:
+            contenido = await fotos.descargar_imagen_moderacion(event.message.mediaValue)
+            if contenido is None:
+                return
+            resultado = await self.clasificador_imagenes.clasificar(contenido)
         if resultado is None:
             return
+        #de la imagen solo hace falta su huella (para el ban): no se guarda mientras se modera
+        huella = hashlib.sha256(contenido).hexdigest()
+        del contenido
         com_id = str(event.comId)
         chat_id = event.message.chatId
         ajustes = self.ajustes.de(com_id)
         accion = ajustes.valor("anti-raid-imagenes-accion")
-        umbrales = {"borrar": 0.8, "advertir": 0.9, "strike": 0.97,
-                    "expulsar": 0.995, "banear": 0.999}
-        umbral = umbrales.get(accion, 1.0)
+        umbral = UMBRALES_IMAGEN.get(accion, 1.0)
 
         #si el evento no traía rol, comprueba si es staff antes de apuntar o avisar;
         #para cualquier castigo automático reconfirma siempre el perfil actual
@@ -222,7 +226,7 @@ class Moderacion(Envio):
         if accion == "banear":
             confirmaciones = self.vigilancia_raid_imagenes.confirmar_imagen_nsfw(
                 com_id, autor.userId, event.message.messageId, resultado.confianza,
-                hashlib.sha256(contenido).hexdigest(), umbral)
+                huella, umbral)
         listo = resultado.confianza >= umbral and (accion != "banear" or confirmaciones >= 2)
 
         if accion != "avisar":
@@ -258,37 +262,10 @@ class Moderacion(Envio):
                             f"{prefijo}solo aviso adicional (por debajo del umbral de {accion})"
                         )
                 else:
-                    motivo_accion = f"Bigotes: imagen {resultado.etiqueta} ({resultado.confianza:.0%})"
                     prefijo = "mensaje borrado; " if borrado_ok else "no pude borrar el mensaje; "
-                    if accion == "banear":
-                        try:
-                            await event.sub_client.ban_user(autor.userId)
-                            accion_realizada = f"{prefijo}cuenta baneada de la comunidad"
-                        except Exception as error:
-                            log.warning("No pude banear a %s en %s: %s", autor.userId, com_id, error)
-                            accion_realizada = f"{prefijo}no se pudo completar el ban; requiere revisión del staff"
-                    elif accion == "expulsar":
-                        try:
-                            await event.sub_client.kick(autor.userId, chat_id, True)
-                            accion_realizada = f"{prefijo}expulsado del chat"
-                        except Exception as error:
-                            log.warning("No pude expulsar a %s de %s: %s", autor.userId, chat_id, error)
-                            accion_realizada = f"{prefijo}no se pudo completar la expulsión; requiere revisión del staff"
-                    elif accion == "strike":
-                        try:
-                            await event.sub_client.strike(autor.userId, time=1, title="Imagen explícita",
-                                                          reason=motivo_accion)
-                            accion_realizada = f"{prefijo}strike comunitario de 1 hora"
-                        except Exception as error:
-                            log.warning("No pude aplicar strike a %s en %s: %s", autor.userId, com_id, error)
-                            accion_realizada = f"{prefijo}no se pudo completar el strike; requiere revisión del staff"
-                    elif accion == "advertir":
-                        try:
-                            await event.sub_client.warn(autor.userId, reason=motivo_accion)
-                            accion_realizada = f"{prefijo}advertencia comunitaria"
-                        except Exception as error:
-                            log.warning("No pude advertir a %s en %s: %s", autor.userId, com_id, error)
-                            accion_realizada = f"{prefijo}no se pudo completar la advertencia; requiere revisión del staff"
+                    motivo_accion = f"Bigotes: imagen {resultado.etiqueta} ({resultado.confianza:.0%})"
+                    accion_realizada = prefijo + await self._sancionar(
+                        event.sub_client, accion, autor.userId, chat_id, motivo_accion)
         moderacion_mod.apuntar(self.db, com_id, autor.userId, autor.nickname, moderacion_mod.IMAGEN,
                                f"{motivo}; acción: {accion_realizada}", chat_id=chat_id)
         modlog = moderacion_mod.chat_modlog(self.db, com_id)
@@ -303,6 +280,23 @@ class Moderacion(Envio):
                     textos.nombre(autor.nickname), chat, event.message.messageId, resultado, accion_realizada))
         except Exception as error:
             log.warning("No pude avisar al staff de una imagen clasificada en %s: %s", chat_id, error)
+
+    async def _sancionar(self, sub_client, accion: str, user_id: str, chat_id: str, motivo: str) -> str:
+        """Aplica la sanción de anti-raid-imagenes-accion y dice qué pasó, para el modlog."""
+        sanciones = {
+            "banear": (lambda: sub_client.ban_user(user_id), "cuenta baneada de la comunidad", "el ban"),
+            "expulsar": (lambda: sub_client.kick(user_id, chat_id, True), "expulsado del chat", "la expulsión"),
+            "strike": (lambda: sub_client.strike(user_id, time=1, title="Imagen explícita", reason=motivo),
+                       "strike comunitario de 1 hora", "el strike"),
+            "advertir": (lambda: sub_client.warn(user_id, reason=motivo), "advertencia comunitaria", "la advertencia"),
+        }
+        hacer, hecho, nombre = sanciones[accion]
+        try:
+            await hacer()
+        except Exception as error:
+            log.warning("No pude aplicar %s a %s: %s", nombre, user_id, error)
+            return f"no se pudo completar {nombre}; requiere revisión del staff"
+        return hecho
 
     async def revisar_raid_imagenes(self, event, cuantos: int, autores: int, message_ids: list[str],
                                     autores_ids: list[str], limite: int, segundos: int,

@@ -2,10 +2,12 @@
 
 import asyncio
 import logging
+import os
 import time
 
 from bot import comandos, textos
 from bot import version as version_bot
+from bot.amino import api
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.cuenta import Cuenta
 from bot.amino.eventos.miembros import Miembros
@@ -20,7 +22,7 @@ from bot.funciones.juegos import externo
 from bot.funciones.staff import apagados
 from bot.funciones.staff import textos as textos_staff
 from bot.funciones.temporada import temporada
-from bot.nucleo import copias, temas, tiempo
+from bot.nucleo import copias, limpieza, temas, tiempo
 
 log = logging.getLogger("bot")
 
@@ -92,17 +94,28 @@ class Vigilante(Miembros, Cuenta):
         """Una copia de seguridad de la base de datos al día (solo si se guarda en un archivo)."""
         if self.config.ruta_db == ":memory:":
             return
-        ruta = copias.copia_de_hoy(self.db, copias.carpeta_de_copias(self.config.ruta_db), tiempo.hoy().isoformat())
+        carpeta = copias.carpeta_de_copias(self.config.ruta_db)
+        if copias.hecha_hoy(carpeta, tiempo.hoy().isoformat()):
+            return
+        #una vez al día, antes de la copia: que los datos no crezcan sin fin
+        borradas = limpieza.limpiar(self.db, tiempo.hoy())
+        if borradas:
+            log.info("Limpieza diaria: %s filas que ya no servían", borradas)
+        ruta = copias.copia_de_hoy(self.db, carpeta, tiempo.hoy().isoformat())
         if ruta:
             log.info("Copia de seguridad hecha: %s", ruta)
+        datos = os.path.dirname(os.path.abspath(self.config.ruta_db))
+        ocupado = limpieza.tamano_carpeta(datos)
+        if ocupado > c.AVISO_DISCO:
+            log.warning("La carpeta %s ocupa %s MB (aviso a partir de %s MB): revisa copias/ y modelos/",
+                        datos, ocupado // 2**20, c.AVISO_DISCO // 2**20)
 
     async def revisar_versiones(self) -> None:
         """Avisa en los chats elegidos con !novedades cuando sale una versión de Minecraft."""
         chats = self.db.ajustes_que_empiezan(comandos.CLAVE_NOVEDADES)
         ahora = time.time()
-        if not chats or ahora - self.ultima_revision_versiones[0] < c.INTERVALO_VERSIONES:
+        if not chats or not self.turnos.toca("versiones", c.INTERVALO_VERSIONES, ahora):
             return
-        self.ultima_revision_versiones[0] = ahora
         estable, snapshot = await externo.ultimas_versiones()
         avisos = []
         for tipo, version in (("estable", estable), ("snapshot", snapshot)):
@@ -129,9 +142,8 @@ class Vigilante(Miembros, Cuenta):
             if self.ajustes.de(com_id).si("novedades-bigotes"):
                 activos.append((com_id, chat_id))
         ahora = time.time()
-        if not activos or ahora - self.ultima_revision_novedades_bigotes[0] < c.INTERVALO_NOVEDADES_BIGOTES:
+        if not activos or not self.turnos.toca("novedades_bigotes", c.INTERVALO_NOVEDADES_BIGOTES, ahora):
             return
-        self.ultima_revision_novedades_bigotes[0] = ahora
 
         cambios = None
         for com_id, chat_id in activos:
@@ -290,18 +302,37 @@ class Vigilante(Miembros, Cuenta):
             except Exception as error:
                 log.error("No pude anunciar lo del jefe en %s: %s", combate.chat_id, error)
 
+    def tareas(self) -> tuple:
+        """Lo que hace el vigilante en cada vuelta, por este orden."""
+        return (self.revisar_sesion, self.mantener_en_linea, self.revisar_sorteos, self.revisar_recordatorios,
+                self.revisar_cumpleanos, self.revisar_bienvenidas, self.revisar_versiones,
+                self.revisar_novedades_bigotes, self.revisar_agenda, self.revisar_muro, self.publicar_resumen,
+                self.revisar_retos, self.publicar_dato, self.revisar_partidas, self.revisar_encadenadas,
+                self.revisar_adivinanzas, self.mantener_salas, self.revisar_jefes, self.cerrar_temporadas,
+                self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos,
+                self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados, self.revisar_botlog,
+                self.hacer_copia)
+
     async def vigilar(self) -> None:
         #sorteos y recordatorios están en la base de datos, así que esto sigue funcionando
         #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
         while True:
             await asyncio.sleep(c.INTERVALO_VIGILANCIA)
-            for revisar in (self.mantener_en_linea, self.revisar_sorteos, self.revisar_recordatorios, self.revisar_cumpleanos,
-                            self.revisar_bienvenidas, self.revisar_versiones, self.revisar_novedades_bigotes,
-                            self.revisar_agenda, self.revisar_muro,
-                            self.publicar_resumen, self.revisar_retos, self.publicar_dato, self.revisar_partidas,
-                            self.revisar_encadenadas, self.revisar_adivinanzas, self.mantener_salas, self.revisar_jefes, self.cerrar_temporadas, self.poner_titulos, self.hacer_check_in, self.seguir_miembros, self.aceptar_ascensos, self.dar_likes, self.tener_blog_al_dia, self.abrir_chats_silenciados, self.revisar_botlog,
-                            self.hacer_copia):
-                try:
-                    await revisar()
-                except Exception as error:
+            await self.dar_una_vuelta()
+
+    async def dar_una_vuelta(self) -> None:
+        """Hace cada tarea del vigilante. Si AltAmino falla (sin conexión o una página de error),
+        no se avisa una vez por tarea: sale un solo aviso con las que fallaron, como mucho cada
+        ESPERA_AVISO_SERVIDOR segundos."""
+        pasajeros = []
+        for revisar in self.tareas():
+            try:
+                await revisar()
+            except Exception as error:
+                if api.es_fallo_pasajero(error):
+                    pasajeros.append(revisar.__name__)
+                else:
                     log.error("Fallo en %s: %s", revisar.__name__, error)
+        if pasajeros and self.turnos.toca("aviso_servidor", c.ESPERA_AVISO_SERVIDOR, time.time()):
+            log.warning("AltAmino no responde bien (sin conexión o página de error); lo reintento. Fallaron: %s",
+                        ", ".join(pasajeros))

@@ -250,11 +250,9 @@ class Mensajes(Moderacion):
         """Ejecuta revisión/clasificación de imágenes en segundo plano sin bloquear el websocket."""
         if len(self.tareas_imagenes) >= c.MAX_TAREAS_IMAGENES:
             corrutina.close()
-            ahora = time.monotonic()
-            if ahora - self.ultimo_aviso_cola_imagenes[0] >= c.ESPERA_LIMITE_IMAGENES:
+            if self.turnos.toca("aviso_cola_imagenes", c.ESPERA_LIMITE_IMAGENES, time.time()):
                 log.warning("Cola de imágenes llena (%s tareas); omito revisión de una imagen",
                             len(self.tareas_imagenes))
-                self.ultimo_aviso_cola_imagenes[0] = ahora
             return
 
         async def ejecutar():

@@ -11,6 +11,7 @@ cliente."""
 
 import asyncio
 import logging
+import os
 import time
 from collections import deque
 
@@ -36,6 +37,7 @@ from bot.funciones.utilidades.ia import IA
 from bot.nucleo import prefijos, temas, tiempo
 from bot.nucleo.ajustes import Ajustes, pasar_a_comunidad
 from bot.nucleo.antispam import Limitador
+from bot.nucleo.turnos import Turnos
 
 log = logging.getLogger("bot")
 
@@ -89,29 +91,27 @@ class Bigotes(Vigilante):
         self.expulsiones = moderacion_mod.Avisados()
         self.vigilancia_raid = moderacion_mod.Raid()
         self.vigilancia_raid_imagenes = moderacion_mod.RaidImagenes()
-        self.clasificador_imagenes = ClasificadorImagenes()
+        #el modelo se guarda junto a la base de datos (datos/modelos), para no bajarlo en cada arranque
+        self.clasificador_imagenes = ClasificadorImagenes(
+            os.path.join(os.path.dirname(self.config.ruta_db) or ".", "modelos"))
+        #cuántas imágenes se descargan y analizan a la vez: las demás esperan sin ocupar memoria
+        self.cupo_imagenes = asyncio.Semaphore(c.IMAGENES_A_LA_VEZ)
         self.tareas_imagenes: set[asyncio.Task] = set()
         self.no_staff_imagenes: dict[tuple[str, str], float] = {}
-        self.ultimo_aviso_cola_imagenes = [float("-inf")]
         self.cerebro = IA(self.config.ia_clave, self.config.ia_url)
-        self.ultima_revision_versiones = [0.0]
-        self.ultima_revision_novedades_bigotes = [0.0]
-        #comunidades donde está trabajando el bot (las de los mensajes que llegan), y cuándo se miró
-        #por última vez su lista de miembros
+        #comunidades donde está trabajando el bot (las de los mensajes que llegan)
         self.comunidades: set[str] = set(self.config.comunidades)
-        self.ultima_revision_miembros: dict[str, float] = {}
-        self.ultima_presencia = [0.0]
-        self.en_linea_desde: dict[str, float] = {}
-        self.ultima_tanda_seguir: dict[str, float] = {}
-        self.ultima_revision_ascensos: dict[str, float] = {}
-        self.ultima_revision_likes: dict[str, float] = {}
-        self.ultima_revision_blog: dict[str, float] = {}
-        self.ultima_revision_botlog: dict[str, float] = {}
+        #cuándo le toca otra vez a cada tarea periódica (ver bot/nucleo/turnos.py)
+        self.turnos = Turnos()
+        #la sesión de AltAmino: main.py entra justo después de crear Bigotes, así que la primera
+        #comprobación toca dentro de INTERVALO_SESION; y cuántas comprobaciones seguidas han fallado
+        self.ultimo_login = time.time()
+        self.turnos.marcar("sesion", self.ultimo_login)
+        self.fallos_sesion = 0
         #comunidades con !botlog apagado y ya sin nada guardado
         self.botlog_vacio: set[str] = set()
         #el título de cada chat, para los avisos del registro
         self.titulos_chat: dict[str, str] = {}
-        self.ultima_revision_muro: dict[str, float] = {}
         #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)
         self.escribiendo_en: dict[str, tuple[int, float]] = {}
         #la foto de perfil de Bigotes en cada comunidad: (enlace, cuándo se miró)

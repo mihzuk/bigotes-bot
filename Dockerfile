@@ -21,4 +21,6 @@ VOLUME ["/app/datos"]
 
 #que los mensajes de la consola salgan al momento en docker logs
 ENV PYTHONUNBUFFERED=1
+#glibc reserva una zona de memoria por hilo y luego no la devuelve: con dos basta y gasta menos
+ENV MALLOC_ARENA_MAX=2
 CMD ["python", "main.py"]

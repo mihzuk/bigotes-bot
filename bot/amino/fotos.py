@@ -13,6 +13,8 @@ log = logging.getLogger("bot")
 #cuánto se recuerda una foto ya descargada, y cuántas como mucho
 DURACION_MEMORIA = 1800
 MAX_FOTOS = 200
+#y como mucho tantos bytes entre todas (una foto de perfil suele pesar 50-200 KB)
+MAX_BYTES_MEMORIA = 16 * 1024 * 1024
 #las fotos más grandes no se descargan (una foto de perfil normal pesa mucho menos)
 MAX_BYTES = 3 * 1024 * 1024
 ESPERA_MAXIMA = 8
@@ -79,11 +81,18 @@ async def _descargar(url: str) -> bytes | None:
         #cualquier fallo (red, enlace raro...) deja la foto sin descargar; se dibuja la inicial
         log.warning("No pude descargar una foto de perfil: %s", error)
         return None
-    if len(_memoria) >= MAX_FOTOS:
-        #fuera la más antigua
-        del _memoria[min(_memoria, key=lambda clave: _memoria[clave][1])]
     _memoria[url] = (datos, ahora)
+    _recortar_memoria()
     return datos
+
+
+def _recortar_memoria() -> None:
+    """Quita las fotos más antiguas hasta quedar dentro de MAX_FOTOS y MAX_BYTES_MEMORIA."""
+    total = sum(len(datos) for datos, _ in _memoria.values())
+    for url in sorted(_memoria, key=lambda clave: _memoria[clave][1]):
+        if len(_memoria) <= MAX_FOTOS and total <= MAX_BYTES_MEMORIA:
+            break
+        total -= len(_memoria.pop(url)[0])
 
 
 async def descargar_varias(urls: list[str | None]) -> list[bytes | None]:

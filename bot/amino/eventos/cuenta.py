@@ -4,6 +4,8 @@ import asyncio
 import logging
 import time
 
+from zarpa.utils import exceptions
+
 from bot import textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
@@ -22,12 +24,49 @@ log = logging.getLogger("bot")
 class Cuenta(Envio):
     """Lo que hace Bigotes con su propia cuenta: en línea, check-in, seguir, ascensos, títulos y su muro. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
+    async def revisar_sesion(self) -> None:
+        """Que la sesión de AltAmino no caduque con el bot encendido: dura un día, y al caducar
+        todo lo que se pide al servidor falla hasta reiniciar. Se renueva cada RENOVAR_SESION, y
+        antes si AltAmino dice que caducó o si la comprobación falla varias veces seguidas (sin
+        contar los cortes de red, que zarpa ya resuelve al reconectar)."""
+        ahora = time.time()
+        if not self.turnos.toca("sesion", c.INTERVALO_SESION, ahora):
+            return
+        if ahora - self.ultimo_login >= c.RENOVAR_SESION:
+            await self.renovar_sesion(f"han pasado {c.RENOVAR_SESION // 3600} horas")
+            return
+        try:
+            await api.comprobar_sesion(self.client)
+        except exceptions.InvalidSession:
+            await self.renovar_sesion("AltAmino dice que ha caducado")
+            return
+        except ConnectionError:
+            return
+        except Exception as error:
+            self.fallos_sesion += 1
+            log.warning("No pude comprobar mi sesión (%s/%s): %s", self.fallos_sesion, c.FALLOS_SESION, error)
+            if self.fallos_sesion >= c.FALLOS_SESION:
+                await self.renovar_sesion(f"{self.fallos_sesion} comprobaciones fallidas seguidas")
+            return
+        self.fallos_sesion = 0
+
+    async def renovar_sesion(self, motivo: str) -> None:
+        log.warning("Vuelvo a iniciar sesión en AltAmino: %s", motivo)
+        try:
+            await api.entrar(self.client, self.config.email, self.config.password)
+        except Exception as error:
+            log.error("No pude volver a iniciar sesión (lo reintento en %s min): %s",
+                      c.INTERVALO_SESION // 60, error)
+            return
+        self.ultimo_login = time.time()
+        self.fallos_sesion = 0
+        log.info("Sesión renovada")
+
     async def mantener_en_linea(self) -> None:
         """Que Bigotes salga en línea en sus comunidades mientras está encendido."""
         ahora = time.time()
-        if ahora - self.ultima_presencia[0] < c.INTERVALO_PRESENCIA:
+        if not self.turnos.toca("presencia", c.INTERVALO_PRESENCIA, ahora):
             return
-        self.ultima_presencia[0] = ahora
         for com_id in list(self.comunidades):
             if not self.ajustes.de(com_id).si("en-linea"):
                 continue
@@ -35,9 +74,8 @@ class Cuenta(Envio):
                 await self.client.online(int(com_id))
             except Exception as error:
                 log.warning("No pude marcarme en línea en %s: %s", com_id, error)
-            if ahora - self.en_linea_desde.get(com_id, 0) < c.INTERVALO_EN_LINEA or not self.client.userId:
+            if not self.client.userId or not self.turnos.toca(("en_linea", com_id), c.INTERVALO_EN_LINEA, ahora):
                 continue
-            self.en_linea_desde[com_id] = ahora
             try:
                 await api.poner_en_linea(self.client.get_community_client(int(com_id)), com_id, self.client.userId)
                 log.info("En línea en la comunidad %s", com_id)
@@ -52,9 +90,8 @@ class Cuenta(Envio):
         for com_id in list(self.comunidades):
             if not self.ajustes.de(com_id).si("seguir"):
                 continue
-            if ahora - self.ultima_tanda_seguir.get(com_id, 0) < c.INTERVALO_SEGUIR:
+            if not self.turnos.toca(("seguir", com_id), c.INTERVALO_SEGUIR, ahora):
                 continue
-            self.ultima_tanda_seguir[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             #primero los que acaban de entrar; después, una página más de los antiguos
             perfiles = await api.miembros(sub_client, com_id, "recent", seguir_mod.RECIENTES)
@@ -89,7 +126,7 @@ class Cuenta(Envio):
                     break
         bien = [uid for uid, ok in resultados.items() if ok]
         if not bien:
-            self.ultima_tanda_seguir[com_id] = time.time() + c.ESPERA_SI_FALLA_SEGUIR
+            self.turnos.marcar(("seguir", com_id), time.time() + c.ESPERA_SI_FALLA_SEGUIR)
             log.warning("No pude seguir a nadie en %s; lo reintento dentro de %s minutos", com_id,
                         int((c.ESPERA_SI_FALLA_SEGUIR + c.INTERVALO_SEGUIR) // 60))
             return False
@@ -104,9 +141,8 @@ class Cuenta(Envio):
         for com_id in list(self.comunidades):
             if not self.ajustes.de(com_id).si("likes-blogs"):
                 continue
-            if ahora - self.ultima_revision_likes.get(com_id, 0) < c.INTERVALO_LIKES:
+            if not self.turnos.toca(("likes", com_id), c.INTERVALO_LIKES, ahora):
                 continue
-            self.ultima_revision_likes[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             blogs = await api.blogs_recientes(sub_client, com_id, likes.CANTIDAD)
             for i, blog_id in enumerate(likes.a_cuales_dar_like(self.db, com_id, blogs, self.client.userId)):
@@ -124,9 +160,8 @@ class Cuenta(Envio):
         for com_id in list(self.comunidades):
             if not self.ajustes.de(com_id).si("blog-bigotes"):
                 continue
-            if ahora - self.ultima_revision_blog.get(com_id, 0) < c.INTERVALO_BLOG:
+            if not self.turnos.toca(("blog", com_id), c.INTERVALO_BLOG, ahora):
                 continue
-            self.ultima_revision_blog[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             try:
                 destacados = await api.blogs_destacados(sub_client, com_id)
@@ -188,9 +223,8 @@ class Cuenta(Envio):
         for com_id in list(self.comunidades):
             if not self.ajustes.de(com_id).si("aceptar-ascensos"):
                 continue
-            if ahora - self.ultima_revision_ascensos.get(com_id, 0) < c.INTERVALO_ASCENSOS:
+            if not self.turnos.toca(("ascensos", com_id), c.INTERVALO_ASCENSOS, ahora):
                 continue
-            self.ultima_revision_ascensos[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             for aviso in await api.avisos_pendientes(sub_client, com_id):
                 rango = ascensos.rango_aceptable(aviso)
@@ -230,9 +264,8 @@ class Cuenta(Envio):
         for com_id in list(self.comunidades):
             if not self.ajustes.de(com_id).si("responder-muro"):
                 continue
-            if ahora - self.ultima_revision_muro.get(com_id, 0) < c.INTERVALO_MIEMBROS:
+            if not self.turnos.toca(("muro", com_id), c.INTERVALO_MIEMBROS, ahora):
                 continue
-            self.ultima_revision_muro[com_id] = ahora
             sub_client = self.client.get_community_client(int(com_id))
             comentarios = await api.comentarios_del_muro(sub_client, com_id, self.client.userId)
             for comentario in muro.a_cuales_contestar(self.db, com_id, comentarios, self.client.userId):

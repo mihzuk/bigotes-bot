@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from bot.nucleo.config import Config
     from bot.nucleo.db import BaseDeDatos
     from bot.nucleo.prefijos import DetectorColision
+    from bot.nucleo.turnos import Turnos
 
 
 class Estado:
@@ -86,26 +87,19 @@ class Estado:
     vigilancia_raid: Raid
     vigilancia_raid_imagenes: RaidImagenes
     clasificador_imagenes: ClasificadorImagenes
+    cupo_imagenes: asyncio.Semaphore
     tareas_imagenes: set[asyncio.Task]
     no_staff_imagenes: dict[tuple[str, str], float]
-    ultimo_aviso_cola_imagenes: list[float]
 
     #comunidades donde trabaja el bot (las de los mensajes que llegan)
     comunidades: set[str]
-    #cuándo se hizo por última vez cada tarea del vigilante (por comunidad, o una sola vez)
-    ultima_revision_versiones: list[float]
-    ultima_revision_novedades_bigotes: list[float]
-    ultima_revision_miembros: dict[str, float]
-    ultima_presencia: list[float]
-    en_linea_desde: dict[str, float]
-    ultima_tanda_seguir: dict[str, float]
-    ultima_revision_ascensos: dict[str, float]
-    ultima_revision_likes: dict[str, float]
-    ultima_revision_blog: dict[str, float]
-    ultima_revision_botlog: dict[str, float]
+    #cuándo le toca otra vez a cada tarea del vigilante (por comunidad, o una sola vez)
+    turnos: Turnos
+    #la sesión de AltAmino (ver Cuenta.revisar_sesion)
+    ultimo_login: float
+    fallos_sesion: int
     botlog_vacio: set[str]
     titulos_chat: dict[str, str]
-    ultima_revision_muro: dict[str, float]
 
     #chats donde se ve "Bigotes está escribiendo...": chat -> (comunidad, cuándo empezó)
     escribiendo_en: dict[str, tuple[int, float]]
