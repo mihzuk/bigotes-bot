@@ -113,5 +113,42 @@ class TestCheckIn(unittest.TestCase):
         self.assertIn("No pude jugar", texto)
 
 
+    def test_si_falla_lo_reintenta_mas_tarde_el_mismo_dia(self):
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 1)):
+            checkin.apuntar(self.db, "123")
+            checkin.registrar_estado_loteria(self.db, "123", checkin.CHECKIN_FALLIDO)
+            checkin.apuntar_intento(self.db, "123", ahora=1000)
+            #justo después no; pasado el tiempo de reintento, sí
+            self.assertFalse(checkin.toca(self.db, "123", ahora=1000 + checkin.REINTENTO - 1))
+            self.assertTrue(checkin.toca(self.db, "123", ahora=1000 + checkin.REINTENTO))
+            #también si lo que falló fue la lotería
+            checkin.registrar_estado_loteria(self.db, "123", checkin.LOTERIA_FALLIDA)
+            self.assertTrue(checkin.toca(self.db, "123", ahora=1000 + checkin.REINTENTO))
+            #como mucho MAX_INTENTOS al día
+            for _ in range(checkin.MAX_INTENTOS - 1):
+                checkin.apuntar_intento(self.db, "123", ahora=1000)
+            self.assertEqual(checkin.intentos_de_hoy(self.db, "123")[0], checkin.MAX_INTENTOS)
+            self.assertFalse(checkin.toca(self.db, "123", ahora=10**9))
+            #si salió bien, no se repite
+            checkin.registrar_estado_loteria(self.db, "123", checkin.LOTERIA_JUGADA)
+            self.assertFalse(checkin.toca(self.db, "123", ahora=10**9))
+        #al día siguiente, los intentos empiezan de cero
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 2)):
+            self.assertEqual(checkin.intentos_de_hoy(self.db, "123")[0], 0)
+            self.assertTrue(checkin.toca(self.db, "123"))
+
+    def test_intentos_estropeados_cuentan_como_ninguno(self):
+        with mock.patch("bot.nucleo.tiempo.hoy", lambda: date(2026, 12, 1)):
+            self.db.guardar_ajuste(checkin.CLAVE_INTENTOS + "123", "2026-12-01:x:y")
+            self.assertEqual(checkin.intentos_de_hoy(self.db, "123"), (0, float("-inf")))
+
+    def test_comunidades_unidas_pagina_a_pagina(self):
+        from bot.amino import api
+        paginas = [[mock.Mock(comId=i) for i in range(1, 3)], [mock.Mock(comId=None)]]
+        cliente = mock.Mock(get_joined_communities=mock.AsyncMock(side_effect=paginas))
+        self.assertEqual(asyncio.run(api.comunidades_unidas(cliente, por_pagina=2)), ["1", "2"])
+        self.assertEqual([c.args for c in cliente.get_joined_communities.await_args_list], [(0, 2), (2, 2)])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -242,8 +242,14 @@ class Cuenta(Envio):
                     equipo.olvidar()
 
     async def hacer_check_in(self) -> None:
-        """El check-in diario de Bigotes en cada comunidad (una vez al día; si falla, mañana)."""
-        for com_id in list(self.comunidades):
+        """El check-in diario de Bigotes y su lotería en cada comunidad donde está la cuenta (si
+        falla, se reintenta más tarde ese mismo día)."""
+        if self.turnos.toca("comunidades_unidas", c.INTERVALO_COMUNIDADES, time.time()):
+            try:
+                self.comunidades_unidas = set(await api.comunidades_unidas(self.client))
+            except Exception as error:
+                log.warning("No pude ver en qué comunidades estoy: %s", error)
+        for com_id in sorted(self.comunidades | self.comunidades_unidas):
             if not self.ajustes.de(com_id).si("check-in"):
                 continue
             if not checkin.toca(self.db, com_id):

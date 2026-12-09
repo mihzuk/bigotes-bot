@@ -101,6 +101,8 @@ class Bigotes(Vigilante):
         self.cerebro = IA(self.config.ia_clave, self.config.ia_url)
         #comunidades donde está trabajando el bot (las de los mensajes que llegan)
         self.comunidades: set[str] = set(self.config.comunidades)
+        #todas las comunidades donde está la cuenta (para el check-in), al arrancar y cada pocas horas
+        self.comunidades_unidas: set[str] = set()
         #cuándo le toca otra vez a cada tarea periódica (ver bot/nucleo/turnos.py)
         self.turnos = Turnos()
         #la sesión de AltAmino: main.py entra justo después de crear Bigotes, así que la primera

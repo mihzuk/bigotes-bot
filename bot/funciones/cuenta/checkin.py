@@ -2,12 +2,14 @@
 seguidos y sube de nivel en AltAmino. Después juega la lotería del check-in (las tarjetas de
 monedas), también una vez al día, como haría una persona al tocarla en la app.
 
-Se intenta una vez al día por comunidad (lo hace el vigilante). Vaya bien o mal, el día queda
-apuntado: si AltAmino no lo acepta, no se insiste hasta el día siguiente. El staff puede hacerlo
-a mano con !check-in: hace lo que falte de hoy (o lo reintenta si falló).
+Lo hace solo el vigilante, una vez al día por comunidad, en todas las comunidades donde está la
+cuenta (no solo en las del .env). Si falla (AltAmino caído, la sesión caducada...), lo reintenta
+cada REINTENTO segundos, como mucho MAX_INTENTOS veces ese día. El staff puede hacerlo a mano con
+!check-in: hace lo que falte de hoy (o lo reintenta si falló).
 """
 
 import logging
+import time
 from dataclasses import dataclass
 
 from bot.amino import api
@@ -19,6 +21,11 @@ CLAVE = "checkin_hecho:"
 #lo que salió en la lotería de hoy en cada comunidad ("2026-12-01:5"), para !monedas
 CLAVE_LOTERIA = "loteria:"
 CLAVE_ESTADO_LOTERIA = "loteria_estado:"
+#los intentos de hoy en cada comunidad ("2026-12-01:2:1764600000"): fecha, cuántos y el último
+CLAVE_INTENTOS = "checkin_intentos:"
+#si falla, cada cuánto se reintenta y cuántas veces al día como mucho
+REINTENTO = 1800
+MAX_INTENTOS = 4
 
 CHECKIN_PENDIENTE = "checkin_pendiente"
 CHECKIN_FALLIDO = "checkin_fallido"
@@ -27,9 +34,35 @@ LOTERIA_FALLIDA = "loteria_fallida"
 LOTERIA_JUGADA = "loteria_jugada"
 
 
-def toca(db, com_id) -> bool:
-    """Si aún no lo ha intentado hoy en esa comunidad (con la fecha de la comunidad)."""
-    return db.ajuste(CLAVE + str(com_id)) != tiempo.hoy().isoformat()
+def toca(db, com_id, ahora: float | None = None) -> bool:
+    """Si toca intentarlo en esa comunidad (con la fecha de la comunidad): si hoy aún no se ha
+    intentado o si el intento de hoy no terminó bien y ya ha pasado REINTENTO desde el último
+    (sin pasar de MAX_INTENTOS)."""
+    if db.ajuste(CLAVE + str(com_id)) != tiempo.hoy().isoformat():
+        return True
+    if estado_loteria_de_hoy(db, com_id) in (None, LOTERIA_JUGADA):
+        return False
+    intentos, ultimo = intentos_de_hoy(db, com_id)
+    ahora = time.time() if ahora is None else ahora
+    return intentos < MAX_INTENTOS and ahora - ultimo >= REINTENTO
+
+
+def intentos_de_hoy(db, com_id) -> tuple[int, float]:
+    """(cuántas veces se ha intentado hoy, cuándo fue el último)."""
+    dia, _, resto = (db.ajuste(CLAVE_INTENTOS + str(com_id)) or "").partition(":")
+    if dia != tiempo.hoy().isoformat():
+        return 0, float("-inf")
+    cuantos, _, ultimo = resto.partition(":")
+    try:
+        return int(cuantos), float(ultimo)
+    except ValueError:
+        return 0, float("-inf")
+
+
+def apuntar_intento(db, com_id, ahora: float | None = None) -> None:
+    intentos, _ = intentos_de_hoy(db, com_id)
+    ahora = time.time() if ahora is None else ahora
+    db.guardar_ajuste(CLAVE_INTENTOS + str(com_id), f"{tiempo.hoy().isoformat()}:{intentos + 1}:{ahora}")
 
 
 def apuntar(db, com_id) -> None:
@@ -134,6 +167,7 @@ async def hacer(db, sub_client, com_id) -> Hecho:
     y falló la lotería, solo la lotería. Apunta el día y cada paso (los mira !monedas)."""
     if ya_hecho(db, com_id):
         return Hecho(LOTERIA_JUGADA, ya=True, monedas=loteria_de_hoy(db, com_id))
+    apuntar_intento(db, com_id)
     dias = None
     if estado_loteria_de_hoy(db, com_id) not in (LOTERIA_PENDIENTE, LOTERIA_FALLIDA):
         apuntar(db, com_id)

@@ -163,6 +163,18 @@ async def aceptar_aviso(sub_client, com_id, notice_id: str) -> dict:
 
 #check-in diario
 
+async def comunidades_unidas(client, por_pagina: int = 100) -> list[str]:
+    """Los IDs de todas las comunidades donde está la cuenta, sin repetir."""
+    ids: list[str] = []
+    inicio = 0
+    while True:
+        pagina = await client.get_joined_communities(inicio, por_pagina)
+        ids += [str(comunidad.comId) for comunidad in pagina if comunidad.comId]
+        if len(pagina) < por_pagina:
+            return list(dict.fromkeys(ids))
+        inicio += len(pagina)
+
+
 async def check_in(sub_client, com_id, minutos_zona: int) -> dict:
     """El check-in del día en la comunidad, como el botón de la app. minutos_zona: la diferencia
     de la hora de la comunidad con la UTC, en minutos (Colombia: -300). Devuelve la respuesta
