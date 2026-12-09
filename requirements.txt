@@ -4,7 +4,7 @@
 
 # zarpa, la librería de AltAmino de Bigotes (https://github.com/mihzuk/zarpa), que nace del
 # fork de altamino.py. Se instala de PyPI en una versión probada (dependabot avisa de las nuevas).
-zarpa==0.15.0
+zarpa==0.16.0
 #para dibujar las tarjetas de !perfil y !top
 Pillow==13.0.0
 #clasificación local de imágenes explícitas o violentas
