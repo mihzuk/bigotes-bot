@@ -95,6 +95,7 @@ class Estado:
 
     #comunidades donde trabaja el bot (las de los mensajes que llegan)
     comunidades: set[str]
+    comunidades_unidas: set[str]
     #cuándo le toca otra vez a cada tarea del vigilante (por comunidad, o una sola vez)
     turnos: Turnos
     #la sesión de AltAmino (ver Cuenta.revisar_sesion)

@@ -38,6 +38,8 @@ INTERVALO_ASCENSOS = 300
 INTERVALO_LIKES = 300
 #cada cuánto revisa el automod las publicaciones nuevas de cada comunidad
 INTERVALO_PUBLICACIONES = 120
+#cada cuánto se mira en qué comunidades está la cuenta (para el check-in en todas)
+INTERVALO_COMUNIDADES = 6 * 3600
 #pausa entre un like y el siguiente
 PAUSA_LIKES = 2.0
 #cada cuántos segundos se mira si el blog de Bigotes está al día
