@@ -36,6 +36,8 @@ INTERVALO_SEGUIR = 180
 INTERVALO_ASCENSOS = 300
 #cada cuántos segundos se mira si hay blogs nuevos a los que dar like
 INTERVALO_LIKES = 300
+#cada cuánto revisa el automod las publicaciones nuevas de cada comunidad
+INTERVALO_PUBLICACIONES = 120
 #pausa entre un like y el siguiente
 PAUSA_LIKES = 2.0
 #cada cuántos segundos se mira si el blog de Bigotes está al día

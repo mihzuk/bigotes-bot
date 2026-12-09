@@ -51,7 +51,8 @@ NO_SE_RESTAURAN = {"tema"}
 
 #los apartados de !config, en el orden en que salen: el submenú se abre con !config comunidad
 GRUPOS = {"comunidad": "Comunidad", "bienvenidas": "Bienvenidas", "bigotes": "Bigotes",
-          "automatico": "Automático", "moderacion": "Moderación", "ia": "IA"}
+          "automatico": "Automático", "moderacion": "Moderación",
+          "publicaciones": "Publicaciones e imágenes", "ia": "IA"}
 
 #los de cada apartado que no se deducen del nombre (automod-..., anti-raid-..., ia-...)
 _POR_APARTADO = {
@@ -65,6 +66,9 @@ _POR_APARTADO = {
 
 def grupo_de(clave: str) -> str:
     """El apartado de !config donde sale cada ajuste."""
+    #lo que se publica (blogs, wikis...) y las imágenes, aparte: no cabe todo en un submenú
+    if clave.startswith(("automod-publicaciones", "anti-raid-imagenes")):
+        return GRUPOS["publicaciones"]
     if clave.startswith(("automod", "anti-raid", "botlog")):
         return GRUPOS["moderacion"]
     if clave.startswith("ia"):
@@ -107,6 +111,9 @@ CORTAS = {
     "novedades-bigotes": "novedades de Bigotes",
     "automod": "vigila los mensajes",
     "automod-palabras": "palabras prohibidas",
+    "automod-publicaciones": "vigila blogs, wikis, chats",
+    "automod-publicaciones-accion": "qué hacer con ellas",
+    "automod-publicaciones-limite": "flood de publicaciones",
     "automod-enlaces": "enlaces no permitidos",
     "automod-flood": "mensajes en ráfaga",
     "automod-menciones": "menciones masivas",
@@ -203,6 +210,21 @@ AJUSTES: dict[str, Ajuste] = {
     "automod-expulsar": Ajuste("automod: sacar del chat a las cuentas nuevas (menos de 3 días en la comunidad) "
                                "que hacen flood o mandan enlaces no permitidos: suelen ser bots de spam",
                                "si-no", "no"),
+    "automod-publicaciones": Ajuste("vigilar lo que se publica fuera de los chats: blogs, encuestas, quizzes, "
+                                    "wikis y chats públicos nuevos. Mira el texto con los filtros del automod "
+                                    "(palabras, enlaces y mayúsculas), las imágenes si anti-raid-imagenes-"
+                                    "clasificar está encendido y las oleadas de publicaciones (flood de una "
+                                    "cuenta o raid de cuentas nuevas). Los avisos llegan al chat de !modlog",
+                                    "si-no", "no"),
+    "automod-publicaciones-accion": Ajuste("qué hacer con las publicaciones que salten: avisar; ocultar "
+                                           "(curador o líder); o, además de ocultar, advertir, strike de 1 h o "
+                                           "banear (líder). Por el texto, como mucho strike; banear solo con "
+                                           "imágenes ≥99,9% en dos publicaciones distintas o con una oleada de "
+                                           "cuentas nuevas. Nunca toca al staff",
+                                           "opcion", "avisar",
+                                           opciones=("avisar", "ocultar", "advertir", "strike", "banear")),
+    "automod-publicaciones-limite": Ajuste("publicaciones de una misma cuenta en 10 minutos que ya son flood "
+                                           "(0: no se mira)", "numero", "4"),
     "anti-raid": Ajuste("avisar al staff si entra mucha gente nueva en poco tiempo", "si-no", "no"),
     "anti-raid-silencio": Ajuste("anti-raid: poner en solo lectura unos minutos los chats públicos si hay un "
                                  "raid (solo puede en los chats donde Bigotes es anfitrión o coanfitrión)",

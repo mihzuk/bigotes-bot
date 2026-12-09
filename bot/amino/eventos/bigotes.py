@@ -29,6 +29,7 @@ from bot.funciones.mesa.partidas.base import GestorPartidas
 from bot.funciones.mesa.partidas.blackjack import GestorBlackjack
 from bot.funciones.mesa.partidas.encadenada import GestorEncadenada
 from bot.funciones.moderacion import moderacion as moderacion_mod
+from bot.funciones.moderacion import publicaciones as publicaciones_mod
 from bot.funciones.moderacion.borrados import RegistroBorrados
 from bot.funciones.moderacion.imagenes import ClasificadorImagenes
 from bot.funciones.roleplay.matrimonio import GestorPropuestas
@@ -91,6 +92,7 @@ class Bigotes(Vigilante):
         self.expulsiones = moderacion_mod.Avisados()
         self.vigilancia_raid = moderacion_mod.Raid()
         self.vigilancia_raid_imagenes = moderacion_mod.RaidImagenes()
+        self.oleadas_publicaciones = publicaciones_mod.Oleadas()
         #el modelo se guarda junto a la base de datos (datos/modelos), para no bajarlo en cada arranque
         self.clasificador_imagenes = ClasificadorImagenes(
             os.path.join(os.path.dirname(self.config.ruta_db) or ".", "modelos"))

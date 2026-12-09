@@ -28,6 +28,7 @@ CLAVE_MODLOG = "modlog_chat:"
 #tipos de lo que se apunta en el registro
 AUTOMOD = "automod"
 RAID = "raid"
+PUBLICACION = "publicacion"
 IMAGEN = "imagen"
 
 #lo que mira el automod (el ajuste de cada uno es "automod-" + nombre)

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from bot.funciones.moderacion.borrados import RegistroBorrados
     from bot.funciones.moderacion.imagenes import ClasificadorImagenes
     from bot.funciones.moderacion.moderacion import Avisados, Flood, Raid, RaidImagenes
+    from bot.funciones.moderacion.publicaciones import Oleadas
     from bot.funciones.roleplay.matrimonio import GestorPropuestas
     from bot.funciones.salas.proyeccion import GestorSalas
     from bot.funciones.utilidades.ia import IA
@@ -90,6 +91,7 @@ class Estado:
     cupo_imagenes: asyncio.Semaphore
     tareas_imagenes: set[asyncio.Task]
     no_staff_imagenes: dict[tuple[str, str], float]
+    oleadas_publicaciones: Oleadas
 
     #comunidades donde trabaja el bot (las de los mensajes que llegan)
     comunidades: set[str]

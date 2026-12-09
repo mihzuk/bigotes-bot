@@ -99,6 +99,26 @@ async def blogs_recientes(sub_client, com_id, cantidad: int = 25) -> list[dict]:
     return [blog.data for blog in await sub_client.get_recent_blogs(cantidad)]
 
 
+async def wikis_recientes(sub_client, com_id, cantidad: int = 25) -> list[dict]:
+    """Las últimas wikis de la comunidad, de la más nueva a la más antigua."""
+    return [wiki.data for wiki in await sub_client.get_wikis(0, cantidad)]
+
+
+async def chats_publicos(sub_client, com_id, cantidad: int = 25) -> list[dict]:
+    """Los chats públicos de la comunidad (los que AltAmino recomienda primero)."""
+    return [chat.data for chat in await sub_client.get_public_chats(0, cantidad)]
+
+
+#lo que se oculta con el botón de moderación de la app, según lo que sea
+_CAMPO_OCULTAR = {"wiki": "wikiId", "quiz": "quizId", "chat": "chatId"}
+
+
+async def ocultar(sub_client, com_id, tipo: str, objeto_id: str, motivo: str) -> dict:
+    """Oculta una publicación (blog, encuesta, quiz, wiki o chat público) como el staff desde la
+    app; hace falta ser curador o líder. Se puede volver a mostrar desde la app."""
+    return await sub_client.hide(**{_CAMPO_OCULTAR.get(tipo, "blogId"): objeto_id}, reason=motivo)
+
+
 async def leer_blog(sub_client, com_id, blog_id: str) -> dict:
     """Una publicación concreta de la comunidad, tal cual la devuelve AltAmino."""
     return (await sub_client.get_blog_info(blog_id)).data

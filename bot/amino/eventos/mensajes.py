@@ -10,7 +10,7 @@ from zarpa.objects.resp.event import Event
 from bot import comandos, textos
 from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
-from bot.amino.eventos.moderacion import Moderacion
+from bot.amino.eventos.publicaciones import Publicaciones
 from bot.comandos.base import Respondido
 from bot.funciones.comunidad import logros, personas
 from bot.funciones.eventos import resumen
@@ -27,7 +27,7 @@ IMAGEN = 100
 log = logging.getLogger("bot")
 
 
-class Mensajes(Moderacion):
+class Mensajes(Publicaciones):
     """Cada mensaje que llega: comandos, juegos, trivia, niveles, AFK y logros. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
 
     async def revisar_nivel(self, event, autor) -> None:

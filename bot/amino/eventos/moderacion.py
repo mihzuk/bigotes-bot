@@ -281,12 +281,14 @@ class Moderacion(Envio):
         except Exception as error:
             log.warning("No pude avisar al staff de una imagen clasificada en %s: %s", chat_id, error)
 
-    async def _sancionar(self, sub_client, accion: str, user_id: str, chat_id: str, motivo: str) -> str:
-        """Aplica la sanción de anti-raid-imagenes-accion y dice qué pasó, para el modlog."""
+    async def _sancionar(self, sub_client, accion: str, user_id: str, chat_id: str | None, motivo: str,
+                         titulo: str = "Imagen explícita") -> str:
+        """Aplica una sanción (advertir, strike, expulsar del chat o banear) y dice qué pasó, para
+        el modlog."""
         sanciones = {
             "banear": (lambda: sub_client.ban_user(user_id), "cuenta baneada de la comunidad", "el ban"),
             "expulsar": (lambda: sub_client.kick(user_id, chat_id, True), "expulsado del chat", "la expulsión"),
-            "strike": (lambda: sub_client.strike(user_id, time=1, title="Imagen explícita", reason=motivo),
+            "strike": (lambda: sub_client.strike(user_id, time=1, title=titulo, reason=motivo),
                        "strike comunitario de 1 hora", "el strike"),
             "advertir": (lambda: sub_client.warn(user_id, reason=motivo), "advertencia comunitaria", "la advertencia"),
         }
