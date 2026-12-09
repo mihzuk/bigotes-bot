@@ -10,9 +10,8 @@ Las notas de voz de AltAmino son AAC en ADTS (probado en vivo el 2026-12-03): mo
 import asyncio
 import io
 
-import av
-import edge_tts
-
+#PyAV (FFmpeg) y edge-tts se cargan al usar !voz, no al arrancar: así no ocupan ~10 MB de
+#memoria en los bots que nunca la usan
 from bot.funciones.voz.voces import Voz
 
 FRECUENCIA = 44100
@@ -22,6 +21,8 @@ ESPERA = 30
 
 
 async def _mp3(texto: str, voz: Voz) -> bytes:
+    import edge_tts
+
     audio = bytearray()
     comunicar = edge_tts.Communicate(texto, voz.id, rate=voz.velocidad, pitch=voz.tono)
     async for trozo in comunicar.stream():
@@ -32,6 +33,8 @@ async def _mp3(texto: str, voz: Voz) -> bytes:
 
 def a_aac(audio: bytes) -> bytes:
     """Cualquier audio que entienda ffmpeg (MP3, WAV...) en AAC ADTS mono, como las notas de voz."""
+    import av
+
     salida = io.BytesIO()
     with av.open(io.BytesIO(audio), "r") as entrada, av.open(salida, "w", format="adts") as destino:
         pista = destino.add_stream("aac", rate=FRECUENCIA)
