@@ -25,7 +25,7 @@ class TestEstilo(unittest.TestCase):
         self.assertIn("!perfil", unicodedata.normalize("NFKC", seccion))
 
     def test_los_mensajes_largos_usan_formato(self):
-        for texto in (textos.AYUDA, textos.reglas(["Respeta"]), textos.bienvenida("Alex", ["Respeta"], "", [], [])):
+        for texto in (textos.AYUDA, textos.reglas(["Respeta"]), textos.bienvenida("Alex")):
             #empiezan con el título entre picos y llevan la barra de bloques
             self.assertTrue(texto.startswith(f"[CB]{estilo.ABRE} "))
             self.assertIn(estilo.SEPARADOR, texto)

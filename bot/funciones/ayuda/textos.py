@@ -21,55 +21,55 @@ SECCIONES_AYUDA = {
         (f"{P}reglas", "las reglas de la comunidad"),
         (f"{P}staff", "quién es el staff"),
         (f"{P}logros", "tus insignias"),
-        (f"{P}perfil", "tu ficha o la de otro"),
-        (f"{P}cumple", "15/03: te felicito ese día"),
+        (f"{P}perfil", "tu tarjeta, o la de @alguien"),
+        (f"{P}cumple 15/03", "apunto tu cumple y te felicito"),
         (f"{P}seguir", "te sigo en AltAmino"),
-        (f"{P}cumples", "los de esta semana"),
-        (f"{P}gracias", "@alguien: dale las gracias"),
-        (f"{P}unete", "enlace: llévame a otro chat"),
+        (f"{P}cumples", "los cumpleaños de esta semana"),
+        (f"{P}gracias @alguien", "le das un punto de gracias"),
+        (f"{P}unete enlace", "me llevas a otro chat"),
         (f"{P}top-gracias", "los más agradecidos"),
         (f"{P}top-rep", "los de más reputación"),
         (f"{P}top-actividad", "los más activos de la semana"),
         (f"{P}top-check", "los de más días de check-in"),
         (f"{P}top-quiz", "los mejores en los quizzes"),
-        (f"{P}temporada", "los puntos del mes y su pase"),
+        (f"{P}temporada", "tus puntos del mes y sus premios"),
         (f"{P}clan", "tu clan: crear, invitar, donar..."),
         (f"{P}clanes", "la clasificación de clanes"),
     ]),
     "juegos": ("Juegos", "trivia, ship, ruleta y más", [
         (f"{P}trivia", "preguntas del tema de la comunidad"),
         (f"{P}juegos", "ajedrez, damas, dominó, ocho loco..."),
-        (f"{P}reto", "3raya @alguien: reta a alguien"),
+        (f"{P}reto 3raya @alguien", "le retas a una partida"),
         (f"{P}ahorcado", "adivina palabras del tema"),
         (f"{P}encadenada", "cada palabra empieza por la última letra"),
         (f"{P}queprefieres", "un dilema para votar"),
         (f"{P}top-trivia", "los que más aciertan"),
-        (f"{P}ship", "@a @b: ¿hacen buena pareja?"),
-        (f"{P}8ball", "pregúntale a mi bola mágica"),
+        (f"{P}ship @a @b", "¿hacen buena pareja?"),
+        (f"{P}8ball pregunta", "te responde mi bola mágica"),
         (f"{P}ruleta", "a ver qué te toca"),
-        (f"{P}server", "dirección: ¿está encendido?"),
-        (f"{P}wiki", "algo: lo busco en la wiki"),
-        (f"{P}nether", "x y z: dónde poner el portal"),
+        (f"{P}server dirección", "¿está encendido ese servidor?"),
+        (f"{P}wiki algo", "lo busco en la wiki"),
+        (f"{P}nether x y z", "dónde poner el portal"),
         (f"{P}dado", "tiro un dado con la patita"),
         (f"{P}consejo", "un consejo curioso"),
         (f"{P}creeper", "...ssssss"),
     ]),
     "roleplay": ("Roleplay", "abrazos, regalos y más", [
-        (f"{P}abrazar", "@alguien: un abrazo"),
-        (f"{P}acariciar", "@alguien: como a un lobo"),
-        (f"{P}chocar", "@alguien: chocad esos cinco"),
-        (f"{P}saludar", "@alguien: hola desde una torre"),
-        (f"{P}regalar", "@alguien: un regalo sorpresa"),
-        (f"{P}pastel", "@alguien: compartid un pastel"),
-        (f"{P}proteger", "@alguien: fuera, monstruos"),
-        (f"{P}domesticar", "@alguien: un hueso y listo"),
-        (f"{P}golpear", "@alguien: con espada de madera"),
-        (f"{P}empujar", "@alguien: al lago, con cariño"),
-        (f"{P}flecha", "@alguien: de juguete, tranquilo"),
-        (f"{P}bola", "@alguien: bola de nieve"),
-        (f"{P}bailar", "también llorar, dormir, comer..."),
-        (f"{P}casarse", "@alguien: pide matrimonio"),
-        (f"{P}bloquear", "@alguien: que no te haga roleplay"),
+        (f"{P}abrazar @alguien", "un abrazo"),
+        (f"{P}acariciar @alguien", "como a un lobo"),
+        (f"{P}chocar @alguien", "chocad esos cinco"),
+        (f"{P}saludar @alguien", "hola desde una torre"),
+        (f"{P}regalar @alguien", "un regalo sorpresa"),
+        (f"{P}pastel @alguien", "compartid un pastel"),
+        (f"{P}proteger @alguien", "fuera, monstruos"),
+        (f"{P}domesticar @alguien", "un hueso y listo"),
+        (f"{P}golpear @alguien", "con espada de madera"),
+        (f"{P}empujar @alguien", "al lago, con cariño"),
+        (f"{P}flecha @alguien", "de juguete, tranquilo"),
+        (f"{P}bola @alguien", "una bola de nieve"),
+        (f"{P}bailar", "sin mención; también llorar, dormir, comer..."),
+        (f"{P}casarse @alguien", "le pides matrimonio"),
+        (f"{P}bloquear @alguien", "que no te haga roleplay"),
         (f"{P}ficha", "las fichas de tus personajes de rol"),
     ]),
     "economia": ("Economía", "esmeraldas, diario y tienda", [
@@ -78,38 +78,38 @@ SECCIONES_AYUDA = {
         (f"{P}pescar", "peces y alguna sorpresa"),
         (f"{P}talar", "troncos y manzanas"),
         (f"{P}granja", "tus parcelas y las semillas"),
-        (f"{P}plantar", "trigo: lo recoges en unas horas"),
+        (f"{P}plantar trigo", "lo recoges en unas horas"),
         (f"{P}cosechar", "recoge lo que esté listo"),
-        (f"{P}expedicion", "mina, nether o end: una aventura"),
+        (f"{P}expedicion mina", "una aventura (o nether, o end)"),
         (f"{P}inventario", "lo que llevas encima"),
-        (f"{P}vender", "diamante 2, o todo"),
+        (f"{P}vender diamante 2", "vendes materiales (o todo)"),
         (f"{P}recetas", "lo que se puede craftear"),
-        (f"{P}craftear", "pico de hierro, palos..."),
+        (f"{P}craftear palos", "fabricas herramientas y más"),
         (f"{P}misiones", "tus misiones de hoy"),
         (f"{P}esmeraldas", "tu saldo o el de @alguien"),
         (f"{P}top-esmeraldas", "los más ricos"),
     ]),
     "casino": ("Casino", "tragaperras, rasca, rueda y blackjack", [
         (f"{P}rueda", "gratis una vez al día"),
-        (f"{P}tragaperras", "10: tira y cruza los dedos"),
-        (f"{P}rasca", "20 esmeraldas el cartón"),
-        (f"{P}blackjack", "50: contra Bigotes"),
+        (f"{P}tragaperras 10", "apuestas 10 y tiras"),
+        (f"{P}rasca", "un cartón por 20 esmeraldas"),
+        (f"{P}blackjack 50", "apuestas 50 contra Bigotes"),
     ]),
     "tienda": ("Tienda y mercado", "títulos, mascotas y comercio", [
         (f"{P}tienda", "títulos y mascotas a la venta"),
-        (f"{P}comprar", "lobo, leyenda..."),
+        (f"{P}comprar lobo", "compras algo de la tienda"),
         (f"{P}mascota", "tu mascota hace algo"),
-        (f"{P}dar", "@alguien 50: regala esmeraldas"),
+        (f"{P}dar @alguien 50", "le regalas 50 esmeraldas"),
         (f"{P}mercado", "compra y vende a otros"),
     ]),
     "coleccion": ("Colección de mobs", "explora y colecciona todos los mobs", [
         (f"{P}explorar", "sal a buscar mobs"),
         (f"{P}coleccion", "tu álbum o el de @alguien"),
-        (f"{P}mob", "creeper: su ficha"),
-        (f"{P}liberar", "zombi 2: repetidos por esmeraldas"),
-        (f"{P}intercambiar", "@alguien creeper por enderman"),
-        (f"{P}favorito", "creeper: sale en tu perfil"),
-        (f"{P}adivina", "¿qué mob es? el chat adivina"),
+        (f"{P}mob creeper", "la ficha de ese mob"),
+        (f"{P}liberar zombi 2", "cambias repetidos por esmeraldas"),
+        (f"{P}intercambiar @alguien", "os cambiáis mobs"),
+        (f"{P}favorito creeper", "sale en tu perfil"),
+        (f"{P}adivina", "el chat adivina qué mob es"),
         (f"{P}top-coleccion", "los mejores coleccionistas"),
     ]),
     "bigotes": ("Bigotes", "cuida al gato de la comunidad", [
@@ -127,7 +127,7 @@ SECCIONES_AYUDA = {
         (f"{P}perfil", "tu tarjeta"),
         (f"{P}tienda fondos", "paisajes para tu tarjeta"),
         (f"{P}tienda marcos", "marcos para tu foto"),
-        (f"{P}vistazo", "fondo oceano: pruébatelo antes"),
+        (f"{P}vistazo fondo oceano", "te lo pruebas antes de comprar"),
         (f"{P}fondo", "cambia el fondo de tu tarjeta"),
         (f"{P}marco", "cambia el marco de tu foto"),
         (f"{P}titulo", "el título que sale bajo tu nombre"),
@@ -135,42 +135,42 @@ SECCIONES_AYUDA = {
         (f"{P}armario", "todo lo que tienes"),
     ]),
     "utilidades": ("Utilidades", "charla, afk, citas, sugerencias y tags", [
-        (f"{P}bigotes", "pregunta: charla conmigo"),
+        (f"{P}bigotes pregunta", "charla conmigo"),
         (f"{P}version", "versión actual de Bigotes"),
         (f"{P}ping", "si estoy despierto y cuánto tardo"),
         (f"{P}uptime", "cuánto llevo encendido"),
         (f"{P}coas", "anfitrión y coanfitriones del chat"),
-        (f"{P}enlace", "enlace: te digo qué es"),
-        (f"{P}afk", "motivo: avisa de que no estás"),
-        (f"{P}cita", "respondiendo: guarda; sola: una al azar"),
-        (f"{P}sugerir", "una idea para el staff"),
-        (f"{P}tags", "respuestas de la comunidad"),
+        (f"{P}enlace https://...", "te digo qué hay en ese enlace"),
+        (f"{P}afk motivo", "aviso de que no estás"),
+        (f"{P}cita", "respondiendo a un mensaje, lo guardo"),
+        (f"{P}sugerir idea", "se la mando al staff"),
+        (f"{P}tags", "respuestas que creó el staff"),
     ]),
     "salas": ("Sala de proyección", "vídeos y música de YouTube", [
         (f"{P}proyectar", "abre la sala del chat"),
-        (f"{P}poner", "canción o enlace de YouTube"),
+        (f"{P}poner canción", "la busco en YouTube y la pongo"),
         (f"{P}cola", "lo que suena y lo que viene"),
-        (f"{P}quitar", "2: quita ese vídeo de la cola"),
+        (f"{P}quitar 2", "quita ese vídeo de la cola"),
         (f"{P}siguiente", "pasa al siguiente vídeo"),
         (f"{P}pausa", "pausa el vídeo"),
         (f"{P}reanudar", "sigue donde se quedó"),
     ]),
     "voz": ("Voz de Bigotes", "notas de voz con lo que escribas", [
-        (f"{P}voz", "hola a todos: te lo digo en voz"),
+        (f"{P}voz texto", "te lo digo en una nota de voz"),
         (f"{P}voces", "las voces que tengo"),
     ]),
     "eventos": ("Eventos", "encuestas, sorteos y recordatorios", [
-        (f"{P}encuesta", "pregunta / opción / opción"),
-        (f"{P}votar", "vota en la encuesta del chat"),
+        (f"{P}encuesta", "pregunta / opción / opción: abre una"),
+        (f"{P}votar 2", "votas en la encuesta del chat"),
         (f"{P}participar", "apúntate al sorteo del chat"),
-        (f"{P}recordar", "30m regar el trigo"),
+        (f"{P}recordar 30m texto", "te lo recuerdo pasado ese tiempo"),
         (f"{P}eventos", "lo que viene en la comunidad"),
         (f"{P}voy", "apúntate al próximo evento"),
         (f"{P}resumen", "lo mejor de la semana"),
-        (f"{P}desafio", "el reto creativo"),
-        (f"{P}entregar", "enlace: tu creación"),
+        (f"{P}desafio", "el reto creativo de la semana"),
+        (f"{P}entregar enlace", "entregas tu creación al reto"),
         (f"{P}entregas", "las de esta semana"),
-        (f"{P}votarreto", "2: vota una (fin de semana)"),
+        (f"{P}votarreto 2", "votas una entrega (fin de semana)"),
         (f"{P}dato", "un dato curioso del tema"),
     ]),
 }
@@ -181,35 +181,35 @@ SECCION_STAFF = ("Staff", "herramientas para moderar", [
     (f"{P}monedas", "mis monedas de AltAmino"),
     (f"{P}check-in", "el check-in y la lotería de hoy, ya"),
     (f"{P}aspecto", "mi color, efecto y nota del perfil"),
-    (f"{P}rol", "activar o desactivar: el modo rol del chat"),
-    (f"{P}narrar", "texto: lo cuento como el narrador"),
-    (f"{P}anuncio", "texto: el anuncio fijado del chat"),
-    (f"{P}fondo-chat", "respondiendo a una imagen: fondo del chat"),
+    (f"{P}rol activar", "el modo rol del chat (desactivar lo apaga)"),
+    (f"{P}narrar texto", "lo cuento como el narrador"),
+    (f"{P}anuncio texto", "lo fijo como anuncio del chat"),
+    (f"{P}fondo-chat", "respondiendo a una imagen, la pongo de fondo"),
     (f"{P}borrados", "mensajes borrados del chat"),
-    (f"{P}sorteo", "30m premio: abre un sorteo"),
+    (f"{P}sorteo 30m premio", "abre un sorteo"),
     (f"{P}sortear", "termina el sorteo ya"),
     (f"{P}salir", "me voy de este chat"),
-    (f"{P}chats", "mis chats; salir 3 me saca de uno"),
-    (f"{P}modlog", "aquí: avisos de texto, raids e imágenes a este chat"),
-    (f"{P}botlog", "aquí: los mensajes borrados a este chat"),
-    (f"{P}historial", "@alguien: avisos de texto e imágenes y acciones automáticas"),
+    (f"{P}chats", "mis chats (y salir de los que sobren)"),
+    (f"{P}modlog aquí", "los avisos de moderación llegan aquí"),
+    (f"{P}botlog aquí", "los mensajes borrados llegan aquí"),
+    (f"{P}historial @alguien", "sus avisos y sanciones automáticas"),
     (f"{P}filtro", "añadir o quitar palabras prohibidas"),
     (f"{P}enlaces", "permitir o quitar sitios"),
-    (f"{P}novedades", "aquí: aviso de versiones nuevas"),
-    (f"{P}novedades-bigotes", "aquí: avisos de versiones de Bigotes"),
-    (f"{P}mantenimiento", "motivo: aviso y me apago"),
-    (f"{P}jefe", "aquí o invocar: los jefes"),
-    (f"{P}config", "mis ajustes"),
-    (f"{P}presentacion", "prepara un blog de Bigotes y espera la aprobación"),
+    (f"{P}novedades aquí", "aviso de versiones nuevas del juego"),
+    (f"{P}novedades-bigotes aquí", "aviso de versiones nuevas de Bigotes"),
+    (f"{P}mantenimiento motivo", "aviso en mis chats y me apago"),
+    (f"{P}jefe aquí", "los jefes salen en este chat"),
+    (f"{P}config", "mis ajustes, por apartados"),
+    (f"{P}presentacion", "preparo mi blog de presentación"),
     (f"{P}publicaciones", "ver o borrar lo que publiqué"),
     (f"{P}regla", "añadir, editar o quitar normas"),
     (f"{P}bienvenida", "el texto de bienvenida (chat y muro)"),
     (f"{P}despedida", "el texto de despedida"),
     (f"{P}comandos", "apagar o encender secciones y comandos"),
     (f"{P}chat", "lo mismo, pero solo en este chat"),
-    (f"{P}evento", "5/12 18:00 título: crea un evento"),
+    (f"{P}evento 5/12 18:00 título", "creas un evento"),
     (f"{P}sugerencias", "las pendientes (o aquí)"),
-    (f"{P}sugerencia", "aceptar 3 o rechazar 3"),
+    (f"{P}sugerencia aceptar 3", "respondes a una (o rechazar 3)"),
     (f"{P}desafio aquí", "el reto semanal en este chat"),
     (f"{P}dato aquí", "el dato del día en este chat"),
 ])
@@ -242,33 +242,40 @@ DETALLES_AYUDA = {
     "despedida": f"{P}despedida texto ¡Hasta pronto, {{usuario}}! (staff) cambia la despedida del chat. "
                  f"{P}despedida probar la enseña y {P}despedida restaurar vuelve a la de siempre. Se enciende "
                  f"con {P}config despedida si.",
-    "modlog": f"{P}modlog aquí (staff) elige este chat para los avisos; usa {P}modlog no para quitarlo. "
-              f"Prepara primero un chat privado del staff. Para texto: {P}config automod si y activa los "
-              "filtros que quieras (palabras, enlaces, flood, menciones y mayúsculas). "
-              f"{P}config automod-borrar si borra mensajes detectados; {P}config automod-expulsar si solo "
-              "expulsa cuentas nuevas que hacen flood o envían enlaces no permitidos. "
-              f"{P}config anti-raid si detecta oleadas de miembros nuevos; {P}config anti-raid-silencio si "
-              "pone en solo lectura los chats públicos donde Bigotes es anfitrión o coanfitrión.\n"
-              f"Para imágenes activa {P}config anti-raid-imagenes si (ráfagas) y "
-              f"{P}config anti-raid-imagenes-clasificar si (clasificación local NSFW/NSFL). Por defecto, "
-              "la alarma de ráfaga salta con 6 imágenes de 2 cuentas en 30 segundos; cuenta volumen, "
-              "no contenido. Si activas "
-              f"{P}config anti-raid-imagenes-borrar si, puede borrar hasta 50 imágenes recientes de esa "
-              "ráfaga; si activas anti-raid-silencio, puede pausar el chat afectado.\n"
-              f"{P}config anti-raid-imagenes-accion permite avisar, borrar, advertir, aplicar strike de 1 h, "
-              "expulsar del chat o banear de la comunidad. Los umbrales son 80%, 90%, 97%, 99,5% y 99,9%; "
-              "en los modos de advertir a banear también intenta borrar la imagen detectada (≥80%). "
-              "El ban es por autor: exige dos imágenes distintas, ambas ≥99,9%, en una ventana de 15 min; "
-              "esa ventana confirma el ban y no retrasa el borrado ni la alarma de ráfaga. La confianza no "
-              "es fiable al 100%: puede omitir imágenes o marcar imágenes seguras. Empieza en avisar, "
-              "revisa el modlog y usa banear solo si "
-              "aceptas el riesgo de falsos positivos. Borrar exige curador o líder; advertir, strike y "
-              "banear exigen líder; y Bigotes nunca sanciona a cuentas de staff ni si no puede verificar el rol.\n"
-              "El clasificador descarga un modelo de unos 106 MiB al primer uso tras cada reinicio. Analiza las "
-              "imágenes temporalmente en memoria (incluidos hasta 4 fotogramas en GIFs animados); Bigotes no "
-              "las guarda ni las envía a un servicio de IA. "
-              "El modelo puede fallar y reconocer peor algunos tipos de gore; el aviso no sustituye la revisión "
-              "del staff.",
+    #la primera línea va sin código: ayuda_comando le pone [C] delante
+    "modlog": f"{P}modlog aquí: los avisos de moderación (texto, raids e imágenes) llegan a este "
+              f"chat; {P}modlog no lo quita.\n"
+              "[I]Mejor un chat privado del staff.\n"
+              "[CU]Qué vigilo\n"
+              f"{VIÑETA} los mensajes: {P}ayuda automod\n"
+              f"{VIÑETA} las imágenes: {P}ayuda imagenes",
+    "automod": f"El automod vigila los mensajes. Enciéndelo con {P}config automod si y elige los "
+               "filtros: palabras, enlaces, flood, menciones y mayúsculas.\n"
+               "[CU]Qué hago al detectar algo\n"
+               f"{VIÑETA} {P}config automod-borrar si: borro el mensaje\n"
+               f"{VIÑETA} {P}config automod-expulsar si: echo a las cuentas nuevas que hagan flood o "
+               "pongan enlaces no permitidos\n"
+               "[CU]Oleadas de cuentas\n"
+               f"{VIÑETA} {P}config anti-raid si: aviso si entran muchas cuentas nuevas de golpe\n"
+               f"{VIÑETA} {P}config anti-raid-silencio si: además pongo en solo lectura los chats "
+               "públicos donde soy anfitrión o coanfitrión",
+    "imagenes": f"Dos guardias, que se encienden en {P}config:\n"
+                "[CU]Ráfagas\n"
+                f"{VIÑETA} anti-raid-imagenes si: aviso si llegan 6 imágenes de 2 cuentas en 30 s "
+                "(cuento cuántas, no qué son)\n"
+                f"{VIÑETA} anti-raid-imagenes-borrar si: borro hasta 50 de esa ráfaga\n"
+                "[CU]Contenido NSFW/NSFL\n"
+                f"{VIÑETA} anti-raid-imagenes-clasificar si: miro cada imagen\n"
+                f"{VIÑETA} anti-raid-imagenes-accion: avisar, borrar, advertir, strike de 1 h, "
+                "expulsar o banear; desde advertir también borro la imagen (≥80%)\n"
+                f"{VIÑETA} el ban pide dos imágenes distintas de la misma cuenta, ambas ≥99,9%, "
+                "en 15 min\n"
+                "[CB]Ojo\n"
+                "[I]No es fiable al 100%: puede omitir imágenes o marcar alguna sana. Empieza en "
+                "avisar y mira el modlog antes de subir a banear.\n"
+                "[I]Borrar pide curador o líder; sancionar, líder. Nunca toco a cuentas del staff.\n"
+                "[I]Tras cada reinicio descargo un modelo de unos 106 MiB. Las imágenes se miran en "
+                "memoria (hasta 4 fotogramas de un GIF): no se guardan ni salen a ningún servicio.",
     "botlog": f"{P}botlog aquí (staff): guardo unas horas lo que se escribe en los chats de grupo y "
               "públicos donde estoy y, cuando alguien borra un mensaje, lo cuento en este chat (el mismo "
               f"registro de {P}modlog). {P}botlog horas 12 cambia cuánto lo guardo (de 1 a 24); pasadas "
@@ -541,14 +548,38 @@ AYUDA = indice(list(SECCIONES_AYUDA), staff=False)
 AYUDA_CON_STAFF = indice(list(SECCIONES_AYUDA), staff=True)
 
 
-def ayuda_seccion(titulo: str, filas: list[tuple[str, str]]) -> str:
-    """!ayuda-juegos y compañía: solo los comandos de esa sección."""
-    return bloque(seccion_menu(titulo, filas), _PIE_AYUDA)
+#cómo funciona cada sección, en una línea bajo su título
+EXPLICACIONES = {
+    "comunidad": "lo básico para moverte por aquí; a los top se sube participando",
+    "juegos": "escribe el comando en el chat y jugáis todos a la vez",
+    "roleplay": f"menciona a alguien y lo hago en escena; {P}bloquear te libra de quien moleste",
+    "economia": "trabaja cada día para ganar esmeraldas y gástalas en la tienda",
+    "casino": "apuestas tus esmeraldas: puedes ganar más o quedarte sin ellas",
+    "tienda": "gasta tus esmeraldas en cosas para ti o comercia con otros",
+    "coleccion": "explora para encontrar criaturas; las repetidas se liberan o se cambian",
+    "bigotes": "soy el gato de todos: si nadie me cuida, me pongo triste",
+    "jefes": "cuando sale un jefe en el chat, le pegáis entre todos hasta tumbarlo",
+    "perfil": f"decora tu tarjeta de {P}perfil con lo que compres",
+    "utilidades": "cosas prácticas para el día a día",
+    "salas": "veis vídeos de YouTube juntos en la sala de proyección del chat",
+    "voz": "escribe algo y te lo digo con mi voz",
+    "eventos": "planes de la comunidad: votad, apuntaos y participad",
+    "staff": f"solo líderes y curadores; el automod y el anti-raid se activan en {P}config",
+}
 
 
-AYUDA_SECCIONES = {clave: ayuda_seccion(titulo, filas)
+def ayuda_seccion(titulo: str, filas: list[tuple[str, str]], explicacion: str = "") -> str:
+    """!ayuda-juegos y compañía: los comandos de esa sección y, bajo el título, cómo funciona."""
+    menu = seccion_menu(titulo, filas)
+    if explicacion:
+        titulo_linea, resto = menu.split("\n", 1)
+        menu = f"{titulo_linea}\n[CI]{explicacion}\n{resto}"
+    return bloque(menu, _PIE_AYUDA)
+
+
+AYUDA_SECCIONES = {clave: ayuda_seccion(titulo, filas, EXPLICACIONES.get(clave, ""))
                    for clave, (titulo, _, filas) in SECCIONES_AYUDA.items()}
-AYUDA_STAFF = ayuda_seccion(SECCION_STAFF[0], SECCION_STAFF[2])
+AYUDA_STAFF = ayuda_seccion(SECCION_STAFF[0], SECCION_STAFF[2], EXPLICACIONES["staff"])
 
 
 def ayuda_comando(fila: tuple[str, str], detalle: str | None) -> str:

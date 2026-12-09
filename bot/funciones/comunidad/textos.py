@@ -138,19 +138,15 @@ REGLA_MOVIDA = "Hecho, la norma {desde} ahora es la {hasta}."
 REGLAS_RESTAURADAS = "Hecho, vuelven a estar las normas de siempre."
 
 
-def bienvenida(nombre_nuevo: str, normas: list[str], enlace: str, lideres: list[str],
-               curadores: list[str]) -> str:
-    """Bienvenida en el chat a quien entra: las normas más importantes, el staff y por dónde empezar."""
-    staff = lineas_staff(lideres, curadores)
+def bienvenida(nombre_nuevo: str) -> str:
+    """Bienvenida en el chat a quien entra: corta, porque sale cada vez que entra alguien. Las
+    normas y el staff, a un comando (la del muro sí los trae enteros)."""
     return bloque(
-        encabezado("¡Bienvenido/a, {nombre}!", "soy " + NOMBRE_BOT + ", el gato guardián de la comunidad")
+        encabezado("¡Bienvenido/a, {nombre}!", "soy " + NOMBRE_BOT + ", el gato guardián de por aquí")
         .replace("{nombre}", nombre_nuevo),
-        "",
-        seccion("Lo más importante"),
-        *resumen_normas(normas, enlace),
-        *(["", seccion("El staff"), *staff] if staff else []),
-        "",
-        centrado(f"¿Por dónde empiezo? Escribe {P}empezar y te guío (con premio)"),
+        f"[C]{VIÑETA} {P}reglas ── las normas: léelas antes de nada",
+        f"[C]{VIÑETA} {P}staff ── a quién pedir ayuda",
+        f"[C]{VIÑETA} {P}empezar ── te guío paso a paso, con premio",
         cierre(),
     )
 
