@@ -42,6 +42,8 @@ PAUSA_LIKES = 2.0
 INTERVALO_BLOG = 3600
 #cada cuántos segundos revisa !botlog los historiales en busca de mensajes borrados
 INTERVALO_BOTLOG = 300
+#si la carpeta de datos (base de datos, copias y modelo) pasa de esto, se avisa en la consola
+AVISO_DISCO = 800 * 1024 * 1024
 #la sesión de AltAmino dura un día: cada cuánto se comprueba que sigue valiendo, tras cuántas
 #comprobaciones fallidas seguidas se vuelve a entrar, y cada cuánto se renueva aunque valga
 INTERVALO_SESION = 300

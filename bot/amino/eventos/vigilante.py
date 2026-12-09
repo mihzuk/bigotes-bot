@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import os
 import time
 
 from bot import comandos, textos
@@ -21,7 +22,7 @@ from bot.funciones.juegos import externo
 from bot.funciones.staff import apagados
 from bot.funciones.staff import textos as textos_staff
 from bot.funciones.temporada import temporada
-from bot.nucleo import copias, temas, tiempo
+from bot.nucleo import copias, limpieza, temas, tiempo
 
 log = logging.getLogger("bot")
 
@@ -93,9 +94,21 @@ class Vigilante(Miembros, Cuenta):
         """Una copia de seguridad de la base de datos al día (solo si se guarda en un archivo)."""
         if self.config.ruta_db == ":memory:":
             return
-        ruta = copias.copia_de_hoy(self.db, copias.carpeta_de_copias(self.config.ruta_db), tiempo.hoy().isoformat())
+        carpeta = copias.carpeta_de_copias(self.config.ruta_db)
+        if copias.hecha_hoy(carpeta, tiempo.hoy().isoformat()):
+            return
+        #una vez al día, antes de la copia: que los datos no crezcan sin fin
+        borradas = limpieza.limpiar(self.db, tiempo.hoy())
+        if borradas:
+            log.info("Limpieza diaria: %s filas que ya no servían", borradas)
+        ruta = copias.copia_de_hoy(self.db, carpeta, tiempo.hoy().isoformat())
         if ruta:
             log.info("Copia de seguridad hecha: %s", ruta)
+        datos = os.path.dirname(os.path.abspath(self.config.ruta_db))
+        ocupado = limpieza.tamano_carpeta(datos)
+        if ocupado > c.AVISO_DISCO:
+            log.warning("La carpeta %s ocupa %s MB (aviso a partir de %s MB): revisa copias/ y modelos/",
+                        datos, ocupado // 2**20, c.AVISO_DISCO // 2**20)
 
     async def revisar_versiones(self) -> None:
         """Avisa en los chats elegidos con !novedades cuando sale una versión de Minecraft."""
