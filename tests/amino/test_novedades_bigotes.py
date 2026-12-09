@@ -59,7 +59,7 @@ class PruebasNovedadesBigotes(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.db.ajuste(clave_version), version.VERSION)
 
         reiniciado = eventos.registrar(self.client, self.bigotes.config, self.db)
-        reiniciado.ultima_revision_novedades_bigotes[0] = 0
+        reiniciado.turnos.olvidar("novedades_bigotes")
         with mock.patch("bot.amino.eventos.vigilante.blog_mod.novedades",
                         return_value=(version.VERSION, cambios)):
             await reiniciado.revisar_novedades_bigotes()
