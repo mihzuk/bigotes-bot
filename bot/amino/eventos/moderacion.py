@@ -190,12 +190,16 @@ class Moderacion(Envio):
 
     async def revisar_contenido_imagen(self, event, autor) -> None:
         """Clasifica una imagen, aplica solo la acción optativa y muy conservadora configurada."""
-        contenido = await fotos.descargar_imagen_moderacion(event.message.mediaValue)
-        if contenido is None:
-            return
-        resultado = await self.clasificador_imagenes.clasificar(contenido)
+        async with self.cupo_imagenes:
+            contenido = await fotos.descargar_imagen_moderacion(event.message.mediaValue)
+            if contenido is None:
+                return
+            resultado = await self.clasificador_imagenes.clasificar(contenido)
         if resultado is None:
             return
+        #de la imagen solo hace falta su huella (para el ban): no se guarda mientras se modera
+        huella = hashlib.sha256(contenido).hexdigest()
+        del contenido
         com_id = str(event.comId)
         chat_id = event.message.chatId
         ajustes = self.ajustes.de(com_id)
@@ -222,7 +226,7 @@ class Moderacion(Envio):
         if accion == "banear":
             confirmaciones = self.vigilancia_raid_imagenes.confirmar_imagen_nsfw(
                 com_id, autor.userId, event.message.messageId, resultado.confianza,
-                hashlib.sha256(contenido).hexdigest(), umbral)
+                huella, umbral)
         listo = resultado.confianza >= umbral and (accion != "banear" or confirmaciones >= 2)
 
         if accion != "avisar":

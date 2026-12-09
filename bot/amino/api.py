@@ -20,6 +20,20 @@ CHAT_PUBLICO = 2
 PAGINAS_CHATS = 10
 
 
+#la sesión (estas reciben el cliente principal, no el de una comunidad)
+
+async def comprobar_sesion(client) -> None:
+    """Pide los datos de la propia cuenta: falla con InvalidSession si la sesión ha caducado."""
+    await client.get_account_info()
+
+
+async def entrar(client, email: str, password: str) -> None:
+    """Vuelve a iniciar sesión y reconecta el websocket con la sesión nueva (los clientes de
+    las comunidades comparten la del cliente principal, así que no hay que tocarlos)."""
+    await client.login(email, password)
+    await client.reconnect()
+
+
 #miembros
 
 async def miembros(sub_client, com_id, tipo: str, cantidad: int = 25, desde: int = 0) -> list[dict]:
