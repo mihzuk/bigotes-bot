@@ -160,6 +160,8 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self.db.cerrar)
         client = crear_cliente(config, self.db)
         client.set_userId(UID_BOT)
+        #las comunidades de la cuenta (para el check-in en todas): ninguna más, sin ir a la red
+        client.get_joined_communities = mock.AsyncMock(return_value=[])
         #estas pruebas son las de Minecraft ES: su tema, para todas las comunidades
         Ajustes(self.db).poner("tema", "minecraft")
         sub = SubClientFalso()
@@ -1094,6 +1096,24 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         #y después, una vez, la lotería del check-in
         loterias = [p for p in sub.peticiones if p[1] == "/x123/s/check-in/lottery"]
         self.assertEqual(len(loterias), 1)
+
+    async def test_check_in_tambien_en_las_comunidades_que_no_estan_en_el_env(self):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            client.get_joined_communities = mock.AsyncMock(return_value=[mock.Mock(comId=456)])
+            await asyncio.sleep(0.05)
+        hechos = {p[1] for p in sub.peticiones if p[1].endswith("/s/check-in")}
+        self.assertEqual(hechos, {"/x123/s/check-in", "/x456/s/check-in"})
+
+    async def test_si_no_sabe_sus_comunidades_sigue_con_las_del_env(self):
+        with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01):
+            client, sub = self.preparar(comunidad_id="123")
+            client.online = mock.AsyncMock()
+            client.get_joined_communities = mock.AsyncMock(side_effect=ConnectionError("caído"))
+            with self.assertLogs("bot", "WARNING"):
+                await asyncio.sleep(0.05)
+        self.assertTrue(any(p[1] == "/x123/s/check-in" for p in sub.peticiones))
 
     async def test_sigue_a_los_miembros(self):
         with mock.patch("bot.amino.eventos.constantes.INTERVALO_VIGILANCIA", 0.01),                 mock.patch("bot.amino.eventos.constantes.PAUSA_SEGUIR", 0):
