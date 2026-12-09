@@ -2,6 +2,23 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.12.1](https://github.com/mihzuk/bigotes-bot/compare/v1.12.0...v1.12.1) (2026-12-09)
+
+
+### Arreglos
+
+* analizar imágenes en un proceso aparte y renovar la sesión de AltAmino ([42a4459](https://github.com/mihzuk/bigotes-bot/commit/42a4459aa4de1cebb17451147cb573881964d453))
+* analizar imágenes en un proceso aparte y renovar la sesión de AltAmino ([4e000cc](https://github.com/mihzuk/bigotes-bot/commit/4e000ccb6e3fa9d434ce064916237658e63bb013))
+* bienvenida corta en los chats y ayuda más clara ([f6a016d](https://github.com/mihzuk/bigotes-bot/commit/f6a016decc4514a3ae7dfa60469bb1c957b7e1dd))
+* bienvenida corta en los chats y ayuda más clara ([650bbe9](https://github.com/mihzuk/bigotes-bot/commit/650bbe994eccfcab92778e6db88bc0f5cfb7c7fb))
+* da formato de Amino a la ayuda de moderación ([9530ac9](https://github.com/mihzuk/bigotes-bot/commit/9530ac95edac11f73ff474f37cabe967b25727b9))
+
+
+### Más rápido
+
+* menos memoria al arrancar y datos en disco acotados ([43c718d](https://github.com/mihzuk/bigotes-bot/commit/43c718d09ba4a265bd6609c0a6e9254e1001c9a8))
+* menos memoria al arrancar y datos en disco acotados ([3f418d3](https://github.com/mihzuk/bigotes-bot/commit/3f418d33f0a9ffee054fafad3c63a677e1619d7c))
+
 ## [1.12.0](https://github.com/mihzuk/bigotes-bot/compare/v1.11.0...v1.12.0) (2026-12-07)
 
 
