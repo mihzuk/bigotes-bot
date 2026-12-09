@@ -2,6 +2,14 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.13.1](https://github.com/mihzuk/bigotes-bot/compare/v1.13.0...v1.13.1) (2026-12-09)
+
+
+### Arreglos
+
+* sube zarpa a 0.17.0 ([0416d50](https://github.com/mihzuk/bigotes-bot/commit/0416d505c05593f559dc0938db12d94c33121575))
+* sube zarpa a 0.17.0 (invitaciones a chats y rutas nuevas del servidor) ([2139ed5](https://github.com/mihzuk/bigotes-bot/commit/2139ed5e563d476fbf12ae6ab5cddc1e530d53d3))
+
 ## [1.13.0](https://github.com/mihzuk/bigotes-bot/compare/v1.12.1...v1.13.0) (2026-12-09)
 
 
