@@ -258,7 +258,13 @@ DETALLES_AYUDA = {
                "[CU]Oleadas de cuentas\n"
                f"{VIÑETA} {P}config anti-raid si: aviso si entran muchas cuentas nuevas de golpe\n"
                f"{VIÑETA} {P}config anti-raid-silencio si: además pongo en solo lectura los chats "
-               "públicos donde soy anfitrión o coanfitrión",
+               "públicos donde soy anfitrión o coanfitrión\n"
+               "[CU]Blogs, encuestas, quizzes, wikis y chats públicos\n"
+               f"{VIÑETA} {P}config automod-publicaciones si: reviso lo nuevo cada 2 min (texto, imágenes "
+               "y oleadas de publicaciones)\n"
+               f"{VIÑETA} automod-publicaciones-accion: avisar, ocultar, advertir, strike o banear; por el "
+               "texto, como mucho strike\n"
+               f"{VIÑETA} todo esto y las imágenes están en {P}config publicaciones",
     "imagenes": f"Dos guardias, que se encienden en {P}config:\n"
                 "[CU]Ráfagas\n"
                 f"{VIÑETA} anti-raid-imagenes si: aviso si llegan 6 imágenes de 2 cuentas en 30 s "

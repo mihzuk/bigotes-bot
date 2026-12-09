@@ -620,4 +620,14 @@ MIGRACIONES = [
     );
     CREATE INDEX fichas_clave ON fichas (com_id, clave);
     """,
+    #37: las publicaciones (blogs, encuestas, quizzes, wikis y chats públicos) que el automod ya
+    #ha revisado; clave: "tipo:id"
+    """
+    CREATE TABLE publicaciones_vistas (
+        com_id TEXT NOT NULL,
+        clave TEXT NOT NULL,
+        visto INTEGER NOT NULL,
+        PRIMARY KEY (com_id, clave)
+    );
+    """,
 ]

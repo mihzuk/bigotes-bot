@@ -15,7 +15,8 @@ import os
 from datetime import date, timedelta
 
 #tabla de «ya visto» -> cuántas filas recientes se guardan de cada comunidad
-GUARDAR_VISTOS = {"blogs_vistos": 500, "muro_vistos": 500, "miembros_vistos": 2000}
+GUARDAR_VISTOS = {"blogs_vistos": 500, "muro_vistos": 500, "miembros_vistos": 2000,
+                  "publicaciones_vistas": 1000}
 #tablas con una fila por persona y día que solo se consultan para el día de hoy
 TABLAS_POR_DIA = ("ia_uso", "misiones", "regalado", "exploraciones_pagadas")
 DIAS_POR_DIA = 30

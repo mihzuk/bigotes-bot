@@ -132,6 +132,42 @@ def aviso_imagen_clasificada(nombre: str, chat: str, mensaje_id: str | None,
     )
 
 
+#publicaciones (automod-publicaciones)
+NOMBRES_PUBLICACION = {"blog": "blog", "encuesta": "encuesta", "quiz": "quiz", "wiki": "wiki",
+                       "chat": "chat público"}
+OCULTA = "{tipo} oculto"
+NO_PUDE_OCULTAR = "no pude ocultarlo (¿sigo siendo curador?)"
+SIN_VERIFICAR = "sin acción automática: no pude verificar el rol del autor"
+SOLO_AVISO = "solo aviso"
+MOTIVO_OCULTAR = "Automod de Bigotes: {motivo}"
+OLEADA = "oleada de publicaciones"
+
+
+def aviso_publicacion(tipo: str, nombre: str, titulo: str, motivos: list[str], hecho: str) -> str:
+    return bloque(
+        "[B]◆ ᴘᴜʙʟɪᴄᴀᴄɪᴏ́ɴ ʀᴇᴠɪꜱᴀᴅᴀ",
+        f"{VIÑETA} Qué: {NOMBRES_PUBLICACION.get(tipo, tipo)} «{_corto(titulo) or 'sin título'}»",
+        f"{VIÑETA} Quién: {nombre}",
+        *[f"{VIÑETA} {motivo}" for motivo in motivos],
+        f"[B]Hecho: {hecho}",
+        "[I]Se puede volver a mostrar desde la app. Revisa antes de sancionar a mano.",
+    )
+
+
+def aviso_oleada_publicaciones(raid: bool, cuantas: int, autores: list[str], ocultas: int) -> str:
+    cuentas = ", ".join(autores[:10])
+    if len(autores) > 10:
+        cuentas += f" y {len(autores) - 10} más"
+    return bloque(
+        "[B]◆ ʀᴀɪᴅ ᴅᴇ ᴘᴜʙʟɪᴄᴀᴄɪᴏɴᴇꜱ" if raid else "[B]◆ ꜰʟᴏᴏᴅ ᴅᴇ ᴘᴜʙʟɪᴄᴀᴄɪᴏɴᴇꜱ",
+        f"{VIÑETA} {cuantas} publicaciones en 10 minutos"
+        + (f" de {len(autores)} cuentas nuevas." if raid else " de la misma cuenta."),
+        f"{VIÑETA} UID: {cuentas}",
+        *([f"{VIÑETA} Oculté {ocultas} publicaciones."] if ocultas else []),
+        "[I]Revisa el registro de moderación.",
+    )
+
+
 #en el chat que se pone en solo lectura por un raid, y al abrirlo otra vez
 SILENCIO_RAID = bloque(
     "[CB]୨ ᴄʜᴀᴛ ᴇɴ ᴘᴀᴜꜱᴀ ୧",
@@ -147,7 +183,8 @@ FIN_SILENCIO = "[C]◆ ¡Chat abierto otra vez! Gracias por la paciencia. ᓚᘏ
 
 
 #historial
-NOMBRES_TIPO = {"automod": "Avisos del automod", "raid": "Anti-raid", "imagen": "Clasificaciones de imágenes"}
+NOMBRES_TIPO = {"automod": "Avisos del automod", "raid": "Anti-raid", "imagen": "Clasificaciones de imágenes",
+                "publicacion": "Publicaciones revisadas"}
 HISTORIAL_FORMATO = f"Así: {P}historial @alguien (o su nick)."
 HISTORIAL_VACIO = "{nombre} no tiene nada apuntado. ¡Expediente limpio! ᓚᘏᗢ"
 
