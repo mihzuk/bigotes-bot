@@ -2,6 +2,21 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.13.0](https://github.com/mihzuk/bigotes-bot/compare/v1.12.1...v1.13.0) (2026-12-09)
+
+
+### Novedades
+
+* automod de publicaciones: blogs, encuestas, quizzes, wikis y chats públicos ([0d4ac1d](https://github.com/mihzuk/bigotes-bot/commit/0d4ac1dee71c6bf9db44257d64732be715d9a126))
+* automod de publicaciones: blogs, encuestas, quizzes, wikis y chats públicos ([c19e41b](https://github.com/mihzuk/bigotes-bot/commit/c19e41b03853779175c19e52aaa24c1863510942))
+
+
+### Arreglos
+
+* check-in y lotería en todas las comunidades y reintento si falla ([328377a](https://github.com/mihzuk/bigotes-bot/commit/328377af72abbcf335b65f36da6779de6ad58c07))
+* check-in y lotería en todas las comunidades y reintento si falla ([8870f17](https://github.com/mihzuk/bigotes-bot/commit/8870f17df53253f8597205165ea7afe1ad1d1e79))
+* sube zarpa a 0.16.0 y cierra su conexión al apagar ([6c00907](https://github.com/mihzuk/bigotes-bot/commit/6c00907765c0c506c43fdacc091b4200a9aba635))
+
 ## [1.12.1](https://github.com/mihzuk/bigotes-bot/compare/v1.12.0...v1.12.1) (2026-12-09)
 
 
