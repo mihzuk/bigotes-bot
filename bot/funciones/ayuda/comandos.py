@@ -32,7 +32,7 @@ def _ayuda(ctx: Contexto) -> str:
         if nombre in secciones_tema:
             return _seccion(ctx, nombre)
         if nombre == "staff" and ctx.es_staff:
-            return textos.ayuda_seccion(*_sin_descripcion(secciones.seccion_staff(ctx.tema)))
+            return _mostrar("staff", secciones.seccion_staff(ctx.tema))
         if not disponible(nombre, ctx.tema):
             return textos.NO_EN_ESTA_COMUNIDAD
         #!ayuda trivia: solo la de ese comando (con o sin el !)
@@ -42,7 +42,8 @@ def _ayuda(ctx: Contexto) -> str:
             listas.append(secciones.seccion_staff(ctx.tema)[2])
         for filas in listas:
             for fila in filas:
-                if fila[0] == buscado:
+                #la fila puede llevar un ejemplo detrás (!cumple 15/03): cuenta el comando
+                if fila[0].split(" ")[0] == buscado:
                     return textos.ayuda_comando(fila, textos.DETALLES_AYUDA.get(nombre))
         #comandos que no salen en el menú pero tienen explicación (!ayuda top-dia)
         if nombre in textos.DETALLES_AYUDA and (nombre not in COMANDOS or not COMANDOS[nombre].solo_staff
@@ -51,9 +52,9 @@ def _ayuda(ctx: Contexto) -> str:
     return secciones.indice_de(ctx.es_staff, ctx.tema, ctx.apagados)
 
 
-def _sin_descripcion(seccion: tuple[str, str, list[tuple[str, str]]]) -> tuple[str, list[tuple[str, str]]]:
+def _mostrar(clave: str, seccion: tuple[str, str, list[tuple[str, str]]]) -> str:
     titulo, _, filas = seccion
-    return titulo, filas
+    return textos.ayuda_seccion(titulo, filas, textos.EXPLICACIONES.get(clave, ""))
 
 
 def _seccion(ctx: Contexto, clave: str) -> str:
@@ -61,7 +62,7 @@ def _seccion(ctx: Contexto, clave: str) -> str:
     del_tema = secciones.secciones_de(ctx.tema, ctx.apagados)
     if clave not in del_tema:
         return textos.NO_EN_ESTA_COMUNIDAD
-    return textos.ayuda_seccion(*_sin_descripcion(del_tema[clave]))
+    return _mostrar(clave, del_tema[clave])
 
 
 def _registrar_ayuda(clave: str) -> None:

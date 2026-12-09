@@ -77,9 +77,15 @@ class TestNormasYStaff(unittest.TestCase):
         self.assertIn("LÍDERES:\n◆ Mihzuk", texto)
         self.assertIn("CURADORES:\n◆ Steve", texto)
 
-    def test_bienvenida_completa(self):
-        texto = textos.bienvenida("Alex", ["Respeta", "Sin spam", "Minecraft", "Cuarta"],
-                                  "https://ejemplo/normas", ["Mihzuk"], [])
+    def test_bienvenida_del_chat_corta(self):
+        texto = textos.bienvenida("Alex")
+        for comando in ("!reglas", "!staff", "!empezar"):
+            self.assertIn(comando, texto)
+        self.assertLessEqual(len(texto.splitlines()), 8)
+
+    def test_bienvenida_del_muro_completa(self):
+        texto = textos.bienvenida_muro("Alex", ["Respeta", "Sin spam", "Minecraft", "Cuarta"],
+                                       "https://ejemplo/normas", ["Mihzuk"], [])
         self.assertIn("1. Respeta", texto)
         self.assertNotIn("Cuarta", texto)
         self.assertIn("Todas las normas: https://ejemplo/normas", texto)

@@ -17,7 +17,7 @@ from zarpa.utils import exceptions
 from bot import textos
 from bot.dibujo.estilo import mencion
 from bot.dibujo.estilo import vestir as v
-from bot.funciones.comunidad import equipo, normas, ranking
+from bot.funciones.comunidad import equipo, ranking
 from bot.funciones.moderacion.imagenes import ResultadoImagen
 from bot.funciones.voz import comandos as voz_comandos
 from bot.nucleo.ajustes import Ajustes
@@ -476,7 +476,7 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         await client.call(evento(tipo=101, nick="Alex"))
         #quien entra queda etiquetado de verdad (le llega el aviso)
         self.assertEqual(sub.enviados[0]["mensaje"],
-                         v(textos.bienvenida(mencion("Alex"), normas.lista(self.db, "123"), "", [], [])))
+                         v(textos.bienvenida(mencion("Alex"))))
         self.assertEqual(sub.enviados[0]["menciones"], ["uid-usuario"])
 
     def test_la_comunidad_de_siempre_sigue_con_minecraft(self):

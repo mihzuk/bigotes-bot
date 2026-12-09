@@ -133,18 +133,19 @@ def rellenar(texto: str, nombre: str, normas_: list[str] | None = None, enlace: 
 
 
 async def mensaje(db, ajustes, sub_client, com_id, nick: str | None, en_muro: bool) -> str:
-    """La bienvenida completa: el texto del staff (!bienvenida) o el de siempre, con las normas
-    (con su enlace si el staff lo puso con !config normas) y el staff actual. en_muro elige la
-    del muro o la del chat."""
+    """La bienvenida: el texto del staff (!bienvenida) o el de siempre. en_muro elige la del muro
+    (con las normas, su enlace si el staff lo puso con !config normas, y el staff actual) o la del
+    chat (corta: remite a !reglas, !staff y !empezar, y no hace falta preguntar a AltAmino)."""
+    propio = personalizado(db, com_id, "muro" if en_muro else "chat")
+    if propio is None and not en_muro:
+        return textos.bienvenida(textos.nombre(nick))
     actual = await equipo.actual(sub_client, com_id)
     de_la_comunidad = ajustes.de(com_id)
     lista_normas = normas.lista(db, com_id, temas.de(de_la_comunidad).carpeta)
     enlace = de_la_comunidad.valor("normas")
-    propio = personalizado(db, com_id, "muro" if en_muro else "chat")
     if propio is not None:
         return rellenar(propio, textos.nombre(nick), lista_normas, enlace, actual.lideres, actual.curadores)
-    plantilla = textos.bienvenida_muro if en_muro else textos.bienvenida
-    return plantilla(textos.nombre(nick), lista_normas, enlace, actual.lideres, actual.curadores)
+    return textos.bienvenida_muro(textos.nombre(nick), lista_normas, enlace, actual.lideres, actual.curadores)
 
 
 def despedida(db, com_id, nick: str | None) -> str:
