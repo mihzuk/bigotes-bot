@@ -42,8 +42,15 @@ PAUSA_LIKES = 2.0
 INTERVALO_BLOG = 3600
 #cada cuántos segundos revisa !botlog los historiales en busca de mensajes borrados
 INTERVALO_BOTLOG = 300
+#la sesión de AltAmino dura un día: cada cuánto se comprueba que sigue valiendo, tras cuántas
+#comprobaciones fallidas seguidas se vuelve a entrar, y cada cuánto se renueva aunque valga
+INTERVALO_SESION = 300
+FALLOS_SESION = 3
+RENOVAR_SESION = 12 * 3600
 #anti-raid de imágenes: máximo de tareas simultáneas de clasificación/ráfaga en segundo plano
 MAX_TAREAS_IMAGENES = 32
+#cuántas imágenes se descargan y clasifican a la vez (cada una ocupa hasta 3 MB mientras espera)
+IMAGENES_A_LA_VEZ = 2
 ESPERA_LIMITE_IMAGENES = 300
 #anti-raid: pausa entre cerrar un chat y el siguiente
 PAUSA_SILENCIO = 0.5

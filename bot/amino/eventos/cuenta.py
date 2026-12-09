@@ -4,6 +4,8 @@ import asyncio
 import logging
 import time
 
+from zarpa.utils import exceptions
+
 from bot import textos
 from bot.amino import api
 from bot.amino.eventos import constantes as c
@@ -21,6 +23,45 @@ log = logging.getLogger("bot")
 
 class Cuenta(Envio):
     """Lo que hace Bigotes con su propia cuenta: en línea, check-in, seguir, ascensos, títulos y su muro. Es una parte de Bigotes (bot/amino/eventos/bigotes.py)."""
+
+    async def revisar_sesion(self) -> None:
+        """Que la sesión de AltAmino no caduque con el bot encendido: dura un día, y al caducar
+        todo lo que se pide al servidor falla hasta reiniciar. Se renueva cada RENOVAR_SESION, y
+        antes si AltAmino dice que caducó o si la comprobación falla varias veces seguidas (sin
+        contar los cortes de red, que zarpa ya resuelve al reconectar)."""
+        ahora = time.monotonic()
+        if ahora - self.ultima_revision_sesion[0] < c.INTERVALO_SESION:
+            return
+        self.ultima_revision_sesion[0] = ahora
+        if ahora - self.ultimo_login[0] >= c.RENOVAR_SESION:
+            await self.renovar_sesion(f"han pasado {c.RENOVAR_SESION // 3600} horas")
+            return
+        try:
+            await api.comprobar_sesion(self.client)
+        except exceptions.InvalidSession:
+            await self.renovar_sesion("AltAmino dice que ha caducado")
+            return
+        except ConnectionError:
+            return
+        except Exception as error:
+            self.fallos_sesion[0] += 1
+            log.warning("No pude comprobar mi sesión (%s/%s): %s", self.fallos_sesion[0], c.FALLOS_SESION, error)
+            if self.fallos_sesion[0] >= c.FALLOS_SESION:
+                await self.renovar_sesion(f"{self.fallos_sesion[0]} comprobaciones fallidas seguidas")
+            return
+        self.fallos_sesion[0] = 0
+
+    async def renovar_sesion(self, motivo: str) -> None:
+        log.warning("Vuelvo a iniciar sesión en AltAmino: %s", motivo)
+        try:
+            await api.entrar(self.client, self.config.email, self.config.password)
+        except Exception as error:
+            log.error("No pude volver a iniciar sesión (lo reintento en %s min): %s",
+                      c.INTERVALO_SESION // 60, error)
+            return
+        self.ultimo_login[0] = time.monotonic()
+        self.fallos_sesion[0] = 0
+        log.info("Sesión renovada")
 
     async def mantener_en_linea(self) -> None:
         """Que Bigotes salga en línea en sus comunidades mientras está encendido."""

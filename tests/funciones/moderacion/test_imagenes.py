@@ -3,26 +3,23 @@
 import asyncio
 import hashlib
 import io
+import shutil
+import sys
+import tempfile
 import unittest
 import unittest.mock as mock
+from pathlib import Path
 
 import aiohttp
-import numpy as np
 from PIL import Image
 
 from bot.funciones.moderacion import imagenes
+from bot.funciones.moderacion.imagenes import ResultadoImagen
 
 
 def imagen_prueba(color="red", tamano=(20, 10)) -> bytes:
     salida = io.BytesIO()
     Image.new("RGB", tamano, color).save(salida, format="PNG")
-    return salida.getvalue()
-
-
-def gif_animado_prueba() -> bytes:
-    salida = io.BytesIO()
-    cuadros = [Image.new("RGB", (20, 10), color) for color in ("black", "white", "red", "blue", "green")]
-    cuadros[0].save(salida, format="GIF", save_all=True, append_images=cuadros[1:], duration=40, loop=0)
     return salida.getvalue()
 
 
@@ -65,17 +62,39 @@ class SesionHttpFalsa:
         return next(self.respuestas)
 
 
-class SesionFalsa:
-    def __init__(self, probabilidades):
-        self.probabilidades = probabilidades
-        self.entrada = None
+#un proceso de análisis de verdad, pero con una sesión falsa en vez del modelo: la imagen roja
+#sale NSFW, la verde tarda en contestar, la magenta lo tumba y el resto sale SFW
+TRABAJADOR_FALSO = """
+import io, os, sys, time
+import numpy as np
+from PIL import Image
+from bot.funciones.moderacion import trabajador_imagenes as t
 
+class Sesion:
     def run(self, _salidas, entradas):
-        self.entrada = entradas["image"]
-        return [np.asarray([self.probabilidades], dtype=np.float32)]
+        r, g, b = entradas["image"][0, :, 0, 0]
+        if r > 200 and b > 200:
+            os._exit(1)
+        if g > 200:
+            time.sleep(5)
+        return [np.asarray([[0.01, 0.97, 0.02] if r > 200 else [0.01, 0.02, 0.97]], dtype=np.float32)]
+
+t.atender(sys.stdin.buffer, sys.stdout.buffer, Sesion())
+"""
 
 
-class TestDescargaYPreprocesamiento(unittest.IsolatedAsyncioTestCase):
+def descarga_falsa(datos: bytes):
+    async def descargar(_url, _limite, _espera, _dominios, crear_sesion=None, escribir=None):
+        escribir(datos)
+        return b""
+    return mock.AsyncMock(side_effect=descargar)
+
+
+class TestDescarga(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.carpeta = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.carpeta, True)
+
     def test_modelo_de_produccion_esta_fijado_a_l_con_tamano_y_huella(self):
         self.assertEqual(imagenes.MODELO_REVISION, "a45ace3b3c9ab19aa8c777377c00c3c8a88fc92a")
         self.assertIn("image-safety-classifier-l.onnx", imagenes.MODELO_URL)
@@ -117,154 +136,134 @@ class TestDescargaYPreprocesamiento(unittest.IsolatedAsyncioTestCase):
                     "https://huggingface.co/m.onnx", 6, 5, imagenes.DOMINIOS_MODELO,
                     crear_sesion=lambda s=sesion_mala, **_: s)
 
-    def test_prepara_el_tensor_que_espera_el_modelo(self):
-        pixeles = imagenes._preprocesar(imagen_prueba())
-        self.assertEqual(pixeles.shape, (1, 3, 224, 224))
-        self.assertEqual(pixeles.dtype, np.float32)
-        self.assertGreater(float(pixeles.max()), 0)
-        self.assertLessEqual(float(pixeles.max()), 255)
+    async def test_descargar_acotado_puede_pasar_los_trozos_sin_juntarlos(self):
+        sesion = SesionHttpFalsa([RespuestaFalsa(partes=(b"ok", b"-bin"))])
+        trozos = []
+        datos = await imagenes.descargar_acotado(
+            "https://huggingface.co/m.onnx", 10, 5, imagenes.DOMINIOS_MODELO,
+            crear_sesion=lambda **_: sesion, escribir=trozos.append)
+        self.assertEqual(datos, b"")
+        self.assertEqual(trozos, [b"ok", b"-bin"])
 
-    def test_inferencia_mapea_clase_y_confianza_y_valida_salidas(self):
-        sesion = SesionFalsa([0.03, 0.94, 0.03])
-        resultado = imagenes._inferir(sesion, imagenes._preprocesar(imagen_prueba()))
-        self.assertEqual(resultado.etiqueta, "NSFW")
-        self.assertAlmostEqual(resultado.confianza, 0.94)
-        self.assertEqual(sesion.entrada.shape, (1, 3, 224, 224))
-
-        nsfl = imagenes._inferir(SesionFalsa([0.91, 0.05, 0.04]), imagenes._preprocesar(imagen_prueba()))
-        self.assertEqual(nsfl.etiqueta, "NSFL")
-
-        for salida_mala in ([0.5, 0.5], [float("nan"), 0.5, 0.5], [1.2, 0.0, 0.0]):
-            with self.assertRaises(ValueError):
-                imagenes._inferir(SesionFalsa(salida_mala), np.zeros((1, 3, 224, 224), dtype=np.float32))
-
-    def test_rechaza_imagen_malformada_truncada_o_gigante(self):
-        with self.assertRaises((OSError, ValueError)):
-            imagenes._preprocesar(b"no es una imagen")
-        truncada = imagen_prueba()[:20]
-        with self.assertRaises((OSError, ValueError)):
-            imagenes._preprocesar(truncada)
-        with mock.patch("bot.funciones.moderacion.imagenes._tensor_desde_imagen",
-                        side_effect=EOFError("truncada")):
-            with self.assertRaises(ValueError):
-                imagenes._preprocesar_fotogramas(imagen_prueba())
-        with mock.patch.object(imagenes, "MAX_PIXELES", 50):
-            with self.assertRaises(ValueError):
-                imagenes._preprocesar(imagen_prueba(tamano=(20, 10)))
-
-    def test_preprocesa_varios_fotogramas_acotados_en_gifs_animados(self):
-        tensores = imagenes._preprocesar_fotogramas(gif_animado_prueba())
-        self.assertEqual(len(tensores), imagenes.MAX_FOTOGRAMAS)
-        for tensor in tensores:
-            self.assertEqual(tensor.shape, (1, 3, 224, 224))
-
-
-class TestClasificador(unittest.IsolatedAsyncioTestCase):
-    async def test_carga_el_modelo_una_vez_y_verifica_su_huella(self):
+    async def test_el_modelo_se_guarda_en_disco_una_vez_y_se_reutiliza(self):
         datos = b"modelo de prueba"
-        huella = hashlib.sha256(datos).hexdigest()
-        sesion = object()
-        clasificador = imagenes.ClasificadorImagenes()
         with (
             mock.patch.object(imagenes, "MODELO_TAMANO", len(datos)),
-            mock.patch.object(imagenes, "MODELO_SHA256", huella),
-            mock.patch.object(imagenes, "_descargar", new=mock.AsyncMock(return_value=datos)) as descargar,
-            mock.patch("onnxruntime.InferenceSession", return_value=sesion) as crear_sesion,
+            mock.patch.object(imagenes, "MODELO_SHA256", hashlib.sha256(datos).hexdigest()),
+            mock.patch.object(imagenes, "_descargar", new=descarga_falsa(datos)) as descargar,
         ):
-            primera, segunda = await asyncio.gather(
-                clasificador._obtener_sesion(),
-                clasificador._obtener_sesion(),
-            )
-            self.assertIs(primera, sesion)
-            self.assertIs(segunda, sesion)
-        descargar.assert_awaited_once()
-        crear_sesion.assert_called_once()
-        args, kwargs = crear_sesion.call_args
-        self.assertEqual(args, (datos,))
-        self.assertEqual(kwargs["providers"], ["CPUExecutionProvider"])
-        self.assertEqual(kwargs["sess_options"].inter_op_num_threads, 1)
-        self.assertGreaterEqual(kwargs["sess_options"].intra_op_num_threads, 1)
-        self.assertLessEqual(kwargs["sess_options"].intra_op_num_threads, 2)
+            clasificador = imagenes.ClasificadorImagenes(self.carpeta)
+            await asyncio.gather(clasificador._asegurar_modelo(), clasificador._asegurar_modelo())
+            self.assertEqual(clasificador.ruta_modelo.read_bytes(), datos)
+            descargar.assert_awaited_once()
+            #tras un reinicio, el archivo ya está: solo se comprueba su huella
+            await imagenes.ClasificadorImagenes(self.carpeta)._asegurar_modelo()
+            descargar.assert_awaited_once()
+            #un archivo dañado se vuelve a descargar
+            clasificador.ruta_modelo.write_bytes(b"modelo de prueBA")
+            await imagenes.ClasificadorImagenes(self.carpeta)._asegurar_modelo()
+            self.assertEqual(descargar.await_count, 2)
+            self.assertEqual(clasificador.ruta_modelo.read_bytes(), datos)
+        self.assertEqual([p.name for p in Path(self.carpeta).iterdir()], [imagenes.MODELO_ARCHIVO])
 
-    async def test_no_usa_un_modelo_con_huella_incorrecta(self):
-        clasificador = imagenes.ClasificadorImagenes()
+    async def test_no_guarda_un_modelo_con_huella_incorrecta(self):
+        clasificador = imagenes.ClasificadorImagenes(self.carpeta)
         with (
             mock.patch.object(imagenes, "MODELO_TAMANO", 3),
             mock.patch.object(imagenes, "MODELO_SHA256", "0" * 64),
-            mock.patch.object(imagenes, "_descargar", new=mock.AsyncMock(return_value=b"abc")),
+            mock.patch.object(imagenes, "_descargar", new=descarga_falsa(b"abc")),
             self.assertRaises(imagenes.ErrorDescarga),
         ):
-            await clasificador._obtener_sesion()
+            await clasificador._asegurar_modelo()
+        self.assertEqual(list(Path(self.carpeta).iterdir()), [])
 
-    async def test_solo_devuelve_alertas_de_alta_confianza_para_nsfl_o_nsfw(self):
-        clasificador = imagenes.ClasificadorImagenes()
-        sesiones = [
-            SesionFalsa([0.02, 0.93, 0.05]),
-            SesionFalsa([0.10, 0.78, 0.12]),
-            SesionFalsa([0.02, 0.03, 0.95]),
-        ]
-        resultados = []
-        with mock.patch.object(clasificador, "_obtener_sesion", new=mock.AsyncMock(side_effect=sesiones)):
-            for _ in sesiones:
-                resultados.append(await clasificador.clasificar(imagen_prueba()))
-        self.assertEqual(resultados[0].etiqueta, "NSFW")
-        self.assertAlmostEqual(resultados[0].confianza, 0.93)
-        self.assertEqual(resultados[1:], [None, None])
 
-    async def test_detecta_nsfw_en_fotograma_posterior_de_gif_animado(self):
-        clasificador = imagenes.ClasificadorImagenes()
-
-        class SesionGif:
-            def __init__(self):
-                self.llamadas = 0
-
-            def run(self, _salidas, _entradas):
-                self.llamadas += 1
-                if self.llamadas == 3:
-                    return [np.asarray([[0.01, 0.96, 0.03]], dtype=np.float32)]
-                return [np.asarray([[0.01, 0.02, 0.97]], dtype=np.float32)]
-
-        sesion = SesionGif()
-        with mock.patch.object(clasificador, "_obtener_sesion", new=mock.AsyncMock(return_value=sesion)):
-            resultado = await clasificador.clasificar(gif_animado_prueba())
-        self.assertIsNotNone(resultado)
-        self.assertEqual(resultado.etiqueta, "NSFW")
-        self.assertAlmostEqual(resultado.confianza, 0.96)
+class TestClasificar(unittest.IsolatedAsyncioTestCase):
+    def test_mejor_alerta_solo_cuenta_nsfl_o_nsfw_de_alta_confianza(self):
+        r = ResultadoImagen
+        self.assertEqual(imagenes.mejor_alerta([r("SFW", 0.99), r("NSFW", 0.85), r("NSFL", 0.93)]), r("NSFL", 0.93))
+        self.assertIsNone(imagenes.mejor_alerta([r("NSFW", 0.78), r("SFW", 0.95)]))
+        self.assertIsNone(imagenes.mejor_alerta([]))
 
     async def test_imagen_corrupta_no_activa_espera_de_reintento(self):
         clasificador = imagenes.ClasificadorImagenes()
-        sesion = SesionFalsa([0.01, 0.95, 0.04])
+        respuestas = [imagenes.ErrorImagen("la imagen está dañada"), [ResultadoImagen("NSFW", 0.95)]]
         with (
-            mock.patch.object(clasificador, "_obtener_sesion", new=mock.AsyncMock(return_value=sesion)),
+            mock.patch.object(clasificador, "analizar", new=mock.AsyncMock(side_effect=respuestas)),
             self.assertLogs("bot", level="WARNING"),
         ):
             self.assertIsNone(await clasificador.clasificar(b"basura"))
-            resultado = await clasificador.clasificar(imagen_prueba())
-        self.assertIsNotNone(resultado)
-        self.assertEqual(resultado.etiqueta, "NSFW")
+            self.assertEqual(await clasificador.clasificar(imagen_prueba()), ResultadoImagen("NSFW", 0.95))
 
     async def test_fallo_del_modelo_se_registra_y_no_reintenta_en_cada_imagen(self):
         clasificador = imagenes.ClasificadorImagenes()
         with (
-            mock.patch.object(clasificador, "_obtener_sesion",
-                              new=mock.AsyncMock(side_effect=aiohttp.ClientError())),
+            mock.patch.object(clasificador, "analizar", new=mock.AsyncMock(side_effect=aiohttp.ClientError())) as analizar,
             self.assertLogs("bot", level="WARNING") as avisos,
         ):
             self.assertIsNone(await clasificador.clasificar(imagen_prueba()))
             self.assertIsNone(await clasificador.clasificar(imagen_prueba()))
+        analizar.assert_awaited_once()
         self.assertEqual(len(avisos.records), 1)
         self.assertIn("ClientError", avisos.output[0])
 
-    async def test_error_inesperado_del_runtime_se_registra_y_no_rompe_la_tarea(self):
+    async def test_error_inesperado_se_registra_y_no_rompe_la_tarea(self):
         clasificador = imagenes.ClasificadorImagenes()
         with (
-            mock.patch.object(clasificador, "_obtener_sesion",
-                              new=mock.AsyncMock(side_effect=RuntimeError("fallo del runtime"))),
+            mock.patch.object(clasificador, "analizar", new=mock.AsyncMock(side_effect=RuntimeError("x"))),
             self.assertLogs("bot", level="WARNING") as avisos,
         ):
-            resultado = await clasificador.clasificar(imagen_prueba())
-        self.assertIsNone(resultado)
+            self.assertIsNone(await clasificador.clasificar(imagen_prueba()))
         self.assertIn("RuntimeError", avisos.output[0])
+
+
+class TestProcesoDeAnalisis(unittest.IsolatedAsyncioTestCase):
+    """Con un proceso de verdad que habla el mismo protocolo que trabajador_imagenes."""
+
+    async def asyncSetUp(self):
+        self.clasificador = imagenes.ClasificadorImagenes()
+        self.clasificador._modelo_listo = True
+        self.clasificador._comando = lambda: [sys.executable, "-c", TRABAJADOR_FALSO]
+        self.addAsyncCleanup(self.clasificador.cerrar)
+
+    async def test_clasifica_en_otro_proceso_y_lo_reutiliza(self):
+        self.assertFalse(self.clasificador.activo)
+        resultado = await self.clasificador.clasificar(imagen_prueba("red"))
+        self.assertEqual(resultado.etiqueta, "NSFW")
+        self.assertAlmostEqual(resultado.confianza, 0.97, places=5)
+        proceso = self.clasificador._proceso
+        self.assertTrue(self.clasificador.activo)
+        self.assertIsNone(await self.clasificador.clasificar(imagen_prueba("blue")))
+        with self.assertRaises(imagenes.ErrorImagen):
+            await self.clasificador.analizar(b"basura")
+        self.assertIs(self.clasificador._proceso, proceso)
+        await self.clasificador.cerrar()
+        self.assertFalse(self.clasificador.activo)
+        self.assertEqual(proceso.returncode, 0)
+
+    async def test_si_tarda_demasiado_se_descarta_el_proceso_y_el_siguiente_arranca_limpio(self):
+        with mock.patch.object(imagenes, "ESPERA_ANALISIS", 0.5), self.assertRaises(TimeoutError):
+            await self.clasificador.analizar(imagen_prueba((0, 255, 0)))
+        self.assertIsNone(self.clasificador._proceso)
+        resultado = await self.clasificador.analizar(imagen_prueba("red"))
+        self.assertEqual(resultado[0].etiqueta, "NSFW")
+
+    async def test_si_el_proceso_muere_se_informa_y_se_vuelve_a_arrancar(self):
+        with self.assertRaises(imagenes.ErrorAnalisis):
+            await self.clasificador.analizar(imagen_prueba("magenta"))
+        self.assertIsNone(self.clasificador._proceso)
+        self.assertEqual((await self.clasificador.analizar(imagen_prueba("red")))[0].etiqueta, "NSFW")
+        #si murió entre dos imágenes, la siguiente lo arranca sin más
+        self.clasificador._proceso.kill()
+        await self.clasificador._proceso.wait()
+        self.assertEqual((await self.clasificador.analizar(imagen_prueba("red")))[0].etiqueta, "NSFW")
+
+    async def test_se_cierra_solo_tras_un_rato_sin_imagenes(self):
+        with mock.patch.object(imagenes, "INACTIVIDAD", 0.2), self.assertLogs("bot", level="INFO"):
+            await self.clasificador.analizar(imagen_prueba())
+            self.assertTrue(self.clasificador.activo)
+            await asyncio.wait_for(self.clasificador._vigia, 10)
+        self.assertFalse(self.clasificador.activo)
 
 
 if __name__ == "__main__":
