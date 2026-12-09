@@ -295,7 +295,7 @@ class Vigilante(Miembros, Cuenta):
         #tras un reinicio: lo que venció con el bot apagado se resuelve al volver a encenderlo
         while True:
             await asyncio.sleep(c.INTERVALO_VIGILANCIA)
-            for revisar in (self.mantener_en_linea, self.revisar_sorteos, self.revisar_recordatorios, self.revisar_cumpleanos,
+            for revisar in (self.revisar_sesion, self.mantener_en_linea, self.revisar_sorteos, self.revisar_recordatorios, self.revisar_cumpleanos,
                             self.revisar_bienvenidas, self.revisar_versiones, self.revisar_novedades_bigotes,
                             self.revisar_agenda, self.revisar_muro,
                             self.publicar_resumen, self.revisar_retos, self.publicar_dato, self.revisar_partidas,

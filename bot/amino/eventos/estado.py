@@ -86,6 +86,7 @@ class Estado:
     vigilancia_raid: Raid
     vigilancia_raid_imagenes: RaidImagenes
     clasificador_imagenes: ClasificadorImagenes
+    cupo_imagenes: asyncio.Semaphore
     tareas_imagenes: set[asyncio.Task]
     no_staff_imagenes: dict[tuple[str, str], float]
     ultimo_aviso_cola_imagenes: list[float]
@@ -97,6 +98,10 @@ class Estado:
     ultima_revision_novedades_bigotes: list[float]
     ultima_revision_miembros: dict[str, float]
     ultima_presencia: list[float]
+    #la sesión de AltAmino (ver Cuenta.revisar_sesion)
+    ultimo_login: list[float]
+    ultima_revision_sesion: list[float]
+    fallos_sesion: list[int]
     en_linea_desde: dict[str, float]
     ultima_tanda_seguir: dict[str, float]
     ultima_revision_ascensos: dict[str, float]

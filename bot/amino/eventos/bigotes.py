@@ -11,6 +11,7 @@ cliente."""
 
 import asyncio
 import logging
+import os
 import time
 from collections import deque
 
@@ -89,7 +90,11 @@ class Bigotes(Vigilante):
         self.expulsiones = moderacion_mod.Avisados()
         self.vigilancia_raid = moderacion_mod.Raid()
         self.vigilancia_raid_imagenes = moderacion_mod.RaidImagenes()
-        self.clasificador_imagenes = ClasificadorImagenes()
+        #el modelo se guarda junto a la base de datos (datos/modelos), para no bajarlo en cada arranque
+        self.clasificador_imagenes = ClasificadorImagenes(
+            os.path.join(os.path.dirname(self.config.ruta_db) or ".", "modelos"))
+        #cuántas imágenes se descargan y analizan a la vez: las demás esperan sin ocupar memoria
+        self.cupo_imagenes = asyncio.Semaphore(c.IMAGENES_A_LA_VEZ)
         self.tareas_imagenes: set[asyncio.Task] = set()
         self.no_staff_imagenes: dict[tuple[str, str], float] = {}
         self.ultimo_aviso_cola_imagenes = [float("-inf")]
@@ -101,6 +106,11 @@ class Bigotes(Vigilante):
         self.comunidades: set[str] = set(self.config.comunidades)
         self.ultima_revision_miembros: dict[str, float] = {}
         self.ultima_presencia = [0.0]
+        #la sesión de AltAmino: cuándo se entró (main.py entra justo después de crear Bigotes),
+        #cuándo se comprobó y cuántas comprobaciones seguidas han fallado
+        self.ultimo_login = [time.monotonic()]
+        self.ultima_revision_sesion = [time.monotonic()]
+        self.fallos_sesion = [0]
         self.en_linea_desde: dict[str, float] = {}
         self.ultima_tanda_seguir: dict[str, float] = {}
         self.ultima_revision_ascensos: dict[str, float] = {}

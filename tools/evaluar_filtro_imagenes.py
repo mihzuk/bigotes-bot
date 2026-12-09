@@ -61,10 +61,7 @@ def _metricas(registros: list[tuple[str, str, float]], umbral: float) -> dict[st
 
 
 async def _clasificar(ruta: Path, clasificador: imagenes.ClasificadorImagenes) -> tuple[str, float]:
-    contenido = ruta.read_bytes()
-    fotogramas = await asyncio.to_thread(imagenes._preprocesar_fotogramas, contenido)
-    sesion = await clasificador._obtener_sesion()
-    resultados = [await asyncio.to_thread(imagenes._inferir, sesion, tensor) for tensor in fotogramas]
+    resultados = await clasificador.analizar(ruta.read_bytes())
     candidatos = [r for r in resultados if r.etiqueta in ("NSFW", "NSFL")]
     mejor = max(candidatos, key=lambda r: r.confianza) if candidatos else imagenes.ResultadoImagen("SFW", 1.0)
     return mejor.etiqueta, mejor.confianza
@@ -87,15 +84,18 @@ async def evaluar(raiz: Path, umbrales: tuple[float, ...]) -> dict[str, Any]:
     clasificador = imagenes.ClasificadorImagenes()
     registros: list[tuple[str, str, float]] = []
     omitidas = Counter()
-    for ruta, real in archivos:
-        try:
-            if ruta.stat().st_size > MAX_BYTES:
-                omitidas["supera_limite_produccion"] += 1
-                continue
-            etiqueta, confianza = await _clasificar(ruta, clasificador)
-            registros.append((real, etiqueta, confianza))
-        except (OSError, ValueError) as error:
-            omitidas[type(error).__name__] += 1
+    try:
+        for ruta, real in archivos:
+            try:
+                if ruta.stat().st_size > MAX_BYTES:
+                    omitidas["supera_limite_produccion"] += 1
+                    continue
+                etiqueta, confianza = await _clasificar(ruta, clasificador)
+                registros.append((real, etiqueta, confianza))
+            except (OSError, ValueError) as error:
+                omitidas[type(error).__name__] += 1
+    finally:
+        await clasificador.cerrar()
 
     return {
         "modelo_revision": imagenes.MODELO_REVISION,
