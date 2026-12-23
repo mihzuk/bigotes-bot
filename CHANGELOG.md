@@ -2,6 +2,14 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.13.3](https://github.com/mihzuk/bigotes-bot/compare/v1.13.2...v1.13.3) (2026-12-23)
+
+
+### Arreglos
+
+* sube packaging a 26.4 para coincidir con Wispbyte ([2f75964](https://github.com/mihzuk/bigotes-bot/commit/2f7596498f67af813f90f1c677361bc58d60e269))
+* sube packaging a 26.4 para coincidir con Wispbyte ([329961a](https://github.com/mihzuk/bigotes-bot/commit/329961aead231c66507f9ebfebd2b6afc1fb8d93))
+
 ## [1.13.2](https://github.com/mihzuk/bigotes-bot/compare/v1.13.1...v1.13.2) (2026-12-23)
 
 
