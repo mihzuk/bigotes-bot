@@ -2,6 +2,15 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.13.2](https://github.com/mihzuk/bigotes-bot/compare/v1.13.1...v1.13.2) (2026-12-23)
+
+
+### Arreglos
+
+* Bigotes reconoce menciones escritas y etiqueta al responder ([0bf3534](https://github.com/mihzuk/bigotes-bot/commit/0bf353424a7d362fdefa73adcac4982050dbab30))
+* sube zarpa a 0.18.0, quita orjson y documenta CVE-2026-137940 ([4924a21](https://github.com/mihzuk/bigotes-bot/commit/4924a217aefbe397c2d8c4e3c6a3cf2503a3d153))
+* sube zarpa a 0.18.0, quita orjson y resuelve pip-audit ([1233e73](https://github.com/mihzuk/bigotes-bot/commit/1233e73afd4be16486d78cb4a5e793fee56e3515))
+
 ## [1.13.1](https://github.com/mihzuk/bigotes-bot/compare/v1.13.0...v1.13.1) (2026-12-09)
 
 
