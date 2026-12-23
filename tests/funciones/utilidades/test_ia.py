@@ -114,6 +114,9 @@ class TestIA(unittest.IsolatedAsyncioTestCase):
     def test_limpiar_pregunta(self):
         texto = "‎‏@Bigotes ‌‬‭ qué comen   los ajolotes?"
         self.assertEqual(ia.limpiar_pregunta(texto, "Bigotes"), "qué comen los ajolotes?")
+        self.assertEqual(ia.limpiar_pregunta("@Bigotes Bot, ¿qué tal?"), ", ¿qué tal?")
+        self.assertTrue(ia.menciona_a_bigotes("oye @Bigotes Bot, ven"))
+        self.assertFalse(ia.menciona_a_bigotes("oye @Alex, ven"))
 
     def test_la_personalidad_existe(self):
         personalidad = ia.IA("x", "y").personalidad

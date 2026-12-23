@@ -461,12 +461,21 @@ class TestEventos(unittest.IsolatedAsyncioTestCase):
         self.db.guardar_ajuste("config:ia", "si")
         await client.call(evento("‎‏@Bigotes ‌‬‭ hola", menciones=[UID_BOT]))
         #sin clave avisa de que falta
-        self.assertEqual(sub.enviados[-1]["mensaje"], v(textos.IA_SIN_CLAVE))
+        self.assertIn("Mi IA está encendida", sub.enviados[-1]["mensaje"])
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-usuario"])
+        #el nombre escrito como texto también activa la IA, aunque Amino no mande una etiqueta
+        await client.call(evento("@Bigotes Bot hola"))
+        self.assertIn("Mi IA está encendida", sub.enviados[-1]["mensaje"])
         with mock.patch("bot.funciones.utilidades.ia._pedir_http", falso):
             client, sub = self.preparar(ia_clave="clave")
         self.db.guardar_ajuste("config:ia", "si")
         await client.call(evento("‎‏@Bigotes ‌‬‭ qué tal", menciones=[UID_BOT]))
-        self.assertEqual(sub.enviados[-1]["mensaje"], "[C]Miau, hola.")
+        self.assertIn("Miau, hola.", sub.enviados[-1]["mensaje"])
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-usuario"])
+        self.assertEqual(recibidas[-1]["messages"][-1]["content"], "Steve: qué tal")
+        await client.call(evento("@Bigotes Bot ¿qué tal?"))
+        self.assertIn("Miau, hola.", sub.enviados[-1]["mensaje"])
+        self.assertEqual(sub.enviados[-1]["menciones"], ["uid-usuario"])
         self.assertEqual(recibidas[-1]["messages"][-1]["content"], "Steve: qué tal")
         #si mencionan a otra persona, nada
         antes = len(sub.enviados)

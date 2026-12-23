@@ -12,6 +12,7 @@ from bot.amino import api, fotos
 from bot.amino.eventos import constantes as c
 from bot.amino.eventos.publicaciones import Publicaciones
 from bot.comandos.base import Respondido
+from bot.dibujo.estilo import mencion
 from bot.funciones.comunidad import logros, personas
 from bot.funciones.eventos import resumen
 from bot.funciones.staff import apagados
@@ -427,14 +428,15 @@ class Mensajes(Publicaciones):
         return False
 
     async def atender_mencion(self, event, msg, autor) -> None:
-        """Si mencionan a Bigotes (y su IA está encendida), contesta. Gasta el anti-spam."""
+        """Si etiquetan o escriben el nombre de Bigotes, contesta. Gasta el anti-spam."""
+        mencionado = self.client.userId in (msg.mentionUserIds or []) or ia_mod.menciona_a_bigotes(msg.content)
         #«@Bigotes prefijo»: con qué empiezan sus comandos aquí, aunque el staff lo haya cambiado
-        if self.client.userId in (msg.mentionUserIds or []) and "prefijo" in (msg.content or "").lower():
+        if mencionado and "prefijo" in (msg.content or "").lower():
             prefijo = self.ajustes.de(event.comId).valor("prefijo")
             await self.enviar(event.sub_client, msg.chatId, textos.PREFIJO_AQUI.format(prefijo=prefijo),
                               replyId=msg.messageId)
             return
-        if self.client.userId in (msg.mentionUserIds or []) and self.ajustes.de(event.comId).si("ia") and msg.content:
+        if mencionado and self.ajustes.de(event.comId).si("ia") and msg.content:
             self.limite_comandos.espera = self.ajustes.numero("espera")
             if not self.limite_comandos.permitir(msg.chatId, autor.userId):
                 return
@@ -445,7 +447,9 @@ class Mensajes(Publicaciones):
                     self.db, self.ajustes.de(event.comId), self.cerebro, str(event.comId), msg.chatId, autor.userId, autor.nickname,
                     pregunta)
                 if texto:
-                    await self.enviar(event.sub_client, msg.chatId, texto, autor=(autor.userId, autor.nickname), replyId=msg.messageId)
+                    respuesta = f"{mencion(textos.nombre(autor.nickname))} {texto}"
+                    await self.enviar(event.sub_client, msg.chatId, respuesta,
+                                      replyId=msg.messageId, mentionUserIds=[autor.userId])
 
     async def atender_tag(self, event, msg, autor, nombre: str) -> None:
         """Un comando que no existe puede ser un tag del staff (!ip-server...)."""

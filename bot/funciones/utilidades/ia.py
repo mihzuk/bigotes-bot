@@ -31,6 +31,7 @@ LIMITE_GLOBAL = 300
 _INVISIBLES = re.compile("[​-‏‪-‮]")
 #los modelos que piensan antes de contestar (como gpt-oss): se les pide pensar poco
 _RAZONADORES = ("gpt-oss", "qwen3", "deepseek-r1")
+_NOMBRE_BIGOTES = re.compile(r"@\s*bigotes(?:\s+bot)?\b", re.IGNORECASE)
 
 log = logging.getLogger(__name__)
 
@@ -46,9 +47,15 @@ class ErrorIA(Exception):
 def limpiar_pregunta(texto: str, nick_bot: str | None = None) -> str:
     """Quita las marcas invisibles de las menciones y la propia mención a Bigotes."""
     texto = _INVISIBLES.sub("", texto or "")
+    texto = _NOMBRE_BIGOTES.sub("", texto)
     if nick_bot:
         texto = re.sub(rf"@{re.escape(nick_bot)}\b", "", texto, flags=re.IGNORECASE)
     return " ".join(texto.split())[:MAXIMO_PREGUNTA]
+
+
+def menciona_a_bigotes(texto: str | None) -> bool:
+    """Reconoce la etiqueta de Amino o el nombre escrito como texto normal."""
+    return bool(_NOMBRE_BIGOTES.search(_INVISIBLES.sub("", texto or "")))
 
 
 def usos_hoy(db, com_id: str, user_id: str) -> int:
