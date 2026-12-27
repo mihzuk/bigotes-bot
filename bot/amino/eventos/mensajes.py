@@ -520,6 +520,7 @@ class Mensajes(Publicaciones):
             com_id=str(event.comId),
             db=self.db,
             es_staff=staff,
+            es_dueno=autor.userId in self.config.staff_ids,
             menciones=self.menciones_de(msg),
             bot_id=self.client.userId,
             encendido_desde=self.estado["encendido_desde"],

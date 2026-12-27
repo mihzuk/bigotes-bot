@@ -68,6 +68,8 @@ class Contexto:
     com_id: str
     db: BaseDeDatos
     es_staff: bool = False
+    #si está en BOT_STAFF_IDS (para lo que afecta a todo el bot)
+    es_dueno: bool = False
     menciones: list[str] = field(default_factory=list)
     #el ID del propio bot, para saber cuándo le mencionan a él
     bot_id: str | None = None

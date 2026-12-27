@@ -66,9 +66,9 @@ class TestMantenimiento(unittest.TestCase):
         pausa.start()
         self.addCleanup(pausa.stop)
 
-    def irse(self, texto, staff=True, chat="chat-general"):
+    def irse(self, texto, staff=True, chat="chat-general", dueno=True):
         async def correr():
-            ctx = contexto(db=self.db, es_staff=staff, chat_id=chat, bot_id="uid-bot",
+            ctx = contexto(db=self.db, es_staff=staff, es_dueno=dueno, chat_id=chat, bot_id="uid-bot",
                            sub_client=self.falso, enviar_a=self.falso.enviar_a,
                            apagar=lambda: self.apagado.append(True))
             with mock.patch("bot.funciones.staff.mantenimiento.ESPERA_APAGADO", 0):
@@ -82,6 +82,11 @@ class TestMantenimiento(unittest.TestCase):
 
     def test_solo_staff(self):
         self.assertEqual(self.irse("!mantenimiento", staff=False), textos.SOLO_STAFF)
+        self.assertEqual(self.apagado, [])
+
+    def test_staff_que_no_es_dueno_no_apaga(self):
+        self.assertEqual(self.irse("!mantenimiento", dueno=False), textos.SOLO_DUENO)
+        self.assertEqual(self.falso.enviados, [])
         self.assertEqual(self.apagado, [])
 
     def test_avisa_cambia_la_biografia_y_se_apaga(self):
