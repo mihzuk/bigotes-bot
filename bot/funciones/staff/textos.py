@@ -85,6 +85,7 @@ def version_nueva(tipo: str, version: str) -> str:
 
 
 #mantenimiento
+SOLO_DUENO = "Ese comando apaga el bot entero: solo lo puede usar quien lo administra."
 MOTIVO_POR_DEFECTO = "unos ajustes"
 MANTENIMIENTO_ERROR = "No he podido prepararlo todo para el mantenimiento. Sigo encendido."
 MANTENIMIENTO_OK = "Avisado en {chats} chats. Me apago en unos segundos."

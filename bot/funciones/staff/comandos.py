@@ -389,6 +389,9 @@ def _novedades_bigotes(ctx: Contexto) -> str:
 
 @comando("mantenimiento", solo_staff=True)
 async def _mantenimiento(ctx: Contexto):
+    #apaga el bot en todas las comunidades: no basta con ser staff de una
+    if not ctx.es_dueno:
+        return textos.SOLO_DUENO
     if ctx.apagar is None or ctx.sub_client is None or ctx.enviar_a is None or not ctx.bot_id:
         return textos.MANTENIMIENTO_ERROR
     motivo = " ".join(ctx.args).strip()[:100] or textos.MOTIVO_POR_DEFECTO
