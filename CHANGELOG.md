@@ -2,6 +2,14 @@
 
 Todo lo que cambia en Bigotes, versión a versión.
 
+## [1.13.4](https://github.com/mihzuk/bigotes-bot/compare/v1.13.3...v1.13.4) (2026-12-27)
+
+
+### Arreglos
+
+* mantenimiento solo para el dueño del bot ([6a3f045](https://github.com/mihzuk/bigotes-bot/commit/6a3f0453a3aa398ce705c701b063a18dbd9e9c0a))
+* mantenimiento solo para el dueño del bot ([170fc19](https://github.com/mihzuk/bigotes-bot/commit/170fc1913a73313a962f8c78c4b7265d79982747))
+
 ## [1.13.3](https://github.com/mihzuk/bigotes-bot/compare/v1.13.2...v1.13.3) (2026-12-23)
 
 
