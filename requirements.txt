@@ -8,13 +8,13 @@ zarpa==0.18.0
 #para dibujar las tarjetas de !perfil y !top
 Pillow==13.0.0
 #clasificación local de imágenes explícitas o violentas
-numpy==2.4.2
+numpy==2.4.6
 onnxruntime==1.32.0
 #zonas horarias (BOT_ZONA_HORARIA): Windows y algunos servidores no las traen
 tzdata==2026.6
 #para buscar vídeos de YouTube en la sala de proyección (solo busca: no descarga nada)
-yt-dlp==2026.11.23
+yt-dlp==2026.12.12
 #la voz de !voz: edge-tts dice el texto y PyAV lo convierte en nota de voz (sin ffmpeg en el servidor).
 #PyAV 19 ya no sirve para Python 3.11; la 18 tiene una sola versión para 3.11 en adelante
-edge-tts==7.4.2
+edge-tts==7.4.3
 av==18.1.1

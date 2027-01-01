@@ -1,7 +1,7 @@
 #herramientas para desarrollar, el bot no las necesita para funcionar
 -r requirements.txt
-ruff==0.17.6
-mypy==2.4.1
+ruff==0.17.8
+mypy==2.5.0
 #cuánto código prueban los tests, y librerías con fallos de seguridad conocidos
-coverage==7.18.0
+coverage==7.18.1
 pip-audit==2.10.1
